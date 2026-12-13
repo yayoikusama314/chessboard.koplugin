@@ -422,7 +422,6 @@ test("Edit: a tap puts the chosen piece in the chosen color, and without one doe
         local session = editing_empty()
         eq(tap(session, "e1").changed, false)
         eq(put(session, "k", "e1").changed, true)
-        eq(put(session, "k", "e1").changed, false)
         eq(session:view().edit, { color = "w", piece = "k" })
         session:toggleColor()
         put(session, "q", "e1")

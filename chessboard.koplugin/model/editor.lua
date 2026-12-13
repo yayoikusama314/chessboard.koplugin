@@ -92,14 +92,17 @@ function Editor:tool()
     return self.piece
 end
 
--- Puts the chosen piece on a square, or empties it with the eraser. Returns whether the board
--- changed.
+-- Puts the chosen piece on a square, or empties it with the eraser. A tap on the very piece chosen,
+-- of the same color, takes it away, so that a piece put by mistake goes with another tap. Returns
+-- whether the board changed.
 function Editor:tapSquare(sq)
     if not self.piece then
         return false
     end
     local piece = self.piece ~= Editor.ERASER and self.piece or nil
-    if self.board[sq] == piece then
+    if piece and self.board[sq] == piece then
+        piece = nil
+    elseif self.board[sq] == piece then
         return false
     end
     self.board[sq] = piece
