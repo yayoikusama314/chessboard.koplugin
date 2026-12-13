@@ -59,7 +59,7 @@ local function h16(t, plugin)
         t:shot("editing-minimum")
         t:check("while editing the strip shows no moves, only the pieces to put",
             shown() == 0 and layout:button("color") ~= nil, shown())
-        tap_buttons(t, plugin, "back")
+        tap_buttons(t, plugin, "save")
         tap_squares(t, plugin, "e1", "d2", "e8", "d7")
     end)
     step(function()

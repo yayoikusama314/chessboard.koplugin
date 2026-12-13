@@ -122,7 +122,7 @@ local function h19(t, plugin)
     end)
     shots_at_places(t, plugin, step, "editor")
     step(function()
-        t:check("split, the editor shows all its buttons", #layout:buttons() == 10,
+        t:check("split, the editor shows all its buttons", #layout:buttons() == 11,
             #layout:buttons())
         tap_buttons(t, plugin, "back", "float")
         plugin:toggle()

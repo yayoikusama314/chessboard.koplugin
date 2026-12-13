@@ -11,6 +11,7 @@ local InfoMessage = require("ui/widget/infomessage")
 local Kit = require("ui/kit")
 local QRMessage = require("ui/widget/qrmessage")
 local Rect = require("model/rect")
+local Rows = require("model/rows")
 local Session = require("model/session")
 local Strip = require("ui/notation")
 local Theme = require("ui/theme")
@@ -101,7 +102,7 @@ end
 
 -- Splits the screen between the book and the board, or takes the window back over the page.
 local function split(self, on)
-    self.session:finishEdit()
+    self.session:discardEdit()
     reshape(self, true, self.layout.setSplit, on)
 end
 
@@ -209,21 +210,30 @@ local HOLD_ACTIONS = {
 }
 
 -- What showing a row does to the session: the edit row starts editing the start position, and
--- the main one ends it. Each says whether the board changed.
+-- the main one drops it (save keeps it, see ACTIONS.save). Each says whether the board changed.
 local ROW_ENTERED = {
     edit = function(session) return session:startEdit() end,
-    main = function(session) return session:finishEdit() end,
+    main = function(session) return session:discardEdit() end,
 }
 
 -- Shows another row of buttons in place of the one shown; only the row is repainted, unless the
--- board or the size of the window changed too. Grown, the window flashes over the page.
-local function show_row(self, name)
+-- board or the size of the window changed too, or changed is given. Grown, the window flashes
+-- over the page.
+local function show_row(self, name, changed)
     local before = self.layout:rects()
     local resized, grew = self.layout:showRow(name)
     local entered = ROW_ENTERED[name]
     local board_changed = entered and entered(self.session)
-    local whole = board_changed or resized
+    local whole = changed or board_changed or resized
     self:refresh(whole and self.layout:dirtyRect(before) or self.layout:rects().buttons, grew)
+end
+
+-- Ends editing with the position set up, and shows the main row again; nothing while the
+-- position cannot be saved.
+function ACTIONS.save(self)
+    if self.session:saveEdit() then
+        show_row(self, Rows.MAIN, true)
+    end
 end
 
 local function tap_square(self, sq)

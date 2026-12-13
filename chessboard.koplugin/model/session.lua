@@ -201,22 +201,42 @@ local function tools_view(editor)
     return pieces, unchosen
 end
 
--- Ends editing: when the position was changed and is valid, the game starts from it; else the
--- game and its line stay as they were. The board turns back as it was. False when there was
--- nothing being edited.
-function Session:finishEdit()
+-- Ends editing, if there was an edit going: the board turns back as it was. Returns the editor
+-- that was going, or nil.
+local function end_edit(self)
     local editor = self.editor
-    if not editor then
+    if editor then
+        self.editor = nil
+        self.is_flipped = self.flipped_before_edit
+    end
+    return editor
+end
+
+-- Whether editing can end with the position set up: unchanged, or changed into a valid one.
+local function can_save(editor)
+    return not editor:isChanged() or editor:result() ~= nil
+end
+
+-- Ends editing with the position set up: when it was changed, the game starts from it; unchanged,
+-- the game and its line stay as they were. False, and editing goes on, when it was changed into an
+-- invalid position, or when there was nothing being edited.
+function Session:saveEdit()
+    local editor = self.editor
+    if not editor or not can_save(editor) then
         return false
     end
-    self.editor = nil
-    self.is_flipped = self.flipped_before_edit
-    local position = editor:isChanged() and editor:result()
-    if position then
-        assert(self.game:reset(Rules.toFen(position)))
+    end_edit(self)
+    if editor:isChanged() then
+        assert(self.game:reset(Rules.toFen(assert(editor:result()))))
         self.sheet:started()
     end
     return true
+end
+
+-- Ends editing and drops what was set up: the game and its line stay as they were. False when
+-- there was nothing being edited.
+function Session:discardEdit()
+    return end_edit(self) ~= nil
 end
 
 -- A tap on a square of the board. It selects a piece of the side to move, plays the selected
@@ -275,10 +295,10 @@ function Session:isPromoting()
     return self.pending ~= nil
 end
 
--- Ends what was left going: an edit of the start position (see finishEdit) and a promotion waiting
--- for its piece. Returns whether either was going.
+-- Ends what was left going: an edit of the start position, dropped (see discardEdit), and a
+-- promotion waiting for its piece. Returns whether either was going.
 function Session:interrupt()
-    local edited = self:finishEdit()
+    local edited = self:discardEdit()
     local promoting = self:cancelPromotion()
     return edited or promoting
 end
@@ -463,7 +483,7 @@ local function edit_view(self)
         dark = self.is_dark,
         edit = { color = editor:turn(), piece = piece and piece:lower() },
         notation = { moves = {}, current = 0, numbered = false },
-        buttons = {},
+        buttons = { save = can_save(editor) },
         tool_pieces = tool_pieces,
         unchosen = unchosen,
     }
@@ -492,8 +512,9 @@ end
 -- whose turn it is, how the game stands, its last move and the ones before it, the chips of a fork
 -- (see chips), and which buttons can be used: "fork" shows the hidden chips of a fork or goes back
 -- to the last fork, "cut" deletes the variation the position shown is in. While editing, see
--- edit_view: tool_pieces has the piece each piece button of the editor shows (White's, in either
--- color), and unchosen the tool buttons to draw lighter.
+-- edit_view: buttons.save says whether the position set up can be saved, tool_pieces has the
+-- piece each piece button of the editor shows (White's, in either color), and unchosen the tool
+-- buttons to draw lighter.
 function Session:view()
     if self.editor then
         return edit_view(self)

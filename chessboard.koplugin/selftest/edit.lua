@@ -6,8 +6,8 @@ local square_view = Helpers.squareView
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 
--- Editing the start position: unchanged it keeps the line, then the flow the story describes, then
--- an invalid position.
+-- Editing the start position: unchanged it keeps the line, then the flow the story describes,
+-- saved, then an invalid position, which cannot be saved and is dropped with back.
 local function edit(t, plugin)
     local layout, session = plugin.layout, plugin.session
     local steps, step = new_steps(plugin)
@@ -38,7 +38,8 @@ local function edit(t, plugin)
         tap_buttons(t, plugin, "clear", "clear", "king")
         tap_squares(t, plugin, "e1")
         tap_buttons(t, plugin, "pawn")
-        tap_squares(t, plugin, "e2")
+        tap_squares(t, plugin, "e2", "e3", "e3")
+        t:check("a tap on the piece chosen takes it away", square_view(plugin, "e3").piece == nil)
         tap_buttons(t, plugin, "color", "king")
         tap_squares(t, plugin, "e8")
         t:shot("black-king")
@@ -46,15 +47,19 @@ local function edit(t, plugin)
             square_view(plugin, "e8").piece == "k" and session:view().tool_pieces.king == "K")
         tap_buttons(t, plugin, "color")
         t:shot("placed")
-        tap_buttons(t, plugin, "back")
+        tap_buttons(t, plugin, "save")
         t:shot("saved")
-        t:check("back shows the main row", layout:shownRow() == "main", layout:shownRow())
+        t:check("save shows the main row", layout:shownRow() == "main", layout:shownRow())
         t:check("and the game starts from the edited position, White to move",
             start() == "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", start())
     end)
     step(function()
-        tap_buttons(t, plugin, "edit", "clear", "clear", "back")
-        t:check("an invalid position keeps the game it came from",
+        tap_buttons(t, plugin, "edit", "clear", "clear", "save")
+        t:shot("invalid")
+        t:check("an invalid position cannot be saved", layout:shownRow() == "edit",
+            layout:shownRow())
+        tap_buttons(t, plugin, "back")
+        t:check("and back drops it, keeping the game it came from",
             start() == "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", start())
         plugin:toggle()
     end)

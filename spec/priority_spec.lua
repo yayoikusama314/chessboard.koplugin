@@ -61,7 +61,7 @@ end
 
 -- The editor's palette, to arrange in reading order.
 local PALETTE = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", "back", "clear",
-    "erase" }
+    "erase", "save" }
 
 -- The buttons of an arrangement row by row from the top of the grid, each row from the left; an
 -- empty row of the grid as an empty list.
@@ -83,9 +83,11 @@ end
 
 test("a palette reads from the top left, row by row, the row not full at the bottom from the left",
     function()
+        -- Ten buttons, so that the rows read below come out uneven.
+        local palette = { unpack(PALETTE, 1, 10) }
         local function read(columns, rows)
-            local grid = plain_grid(columns, rows, #PALETTE)
-            local placed = Split.arrange(grid, PALETTE, {}, Split.READING)
+            local grid = plain_grid(columns, rows, #palette)
+            local placed = Split.arrange(grid, palette, {}, Split.READING)
             eq(placed.more, nil)
             eq(placed.drawer, {})
             return rows_from_top(placed, grid)
@@ -422,7 +424,7 @@ test("wherever the divider is, on any screen and either way round, the editor's 
     .. " show, apart, inside the room beside the board, no smaller than the least", function()
         Splits.sweep(function(layout, where)
             local buttons = layout:buttons()
-            eq(#buttons, 10, where)
+            eq(#buttons, 11, where)
             local room = layout:rects().controls
             for i, button in ipairs(buttons) do
                 local rect = button.rect

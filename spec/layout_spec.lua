@@ -869,6 +869,11 @@ end)
 
 -- The color and the six pieces of the edit row.
 local EDIT_UPPER = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" }
+-- The buttons of the editor's row in one row under the board: the upper ones after the others,
+-- save at the right end.
+local EDIT_ONE_ROW = { "back", "clear", "erase" }
+for _, id in ipairs(EDIT_UPPER) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
+EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = "save"
 
 test("Edit: the edit button shows the edit row: back, clear and the eraser", function()
     local layout = new(632, 840)
@@ -882,7 +887,7 @@ end)
 test("Edit: without a strip of moves, the color and the pieces go after the others", function()
     local layout = new(632, 840)
     layout:showRow("edit")
-    eq(ids_of(layout), { "back", "clear", "erase", unpack(EDIT_UPPER) })
+    eq(ids_of(layout), EDIT_ONE_ROW)
 end)
 
 -- H16: the strip with the last moves --------------------------------------------------------
@@ -948,7 +953,7 @@ test("Edit: when all its buttons fit under the board at their width, they go in 
     main_h:resize(100)
     local r = layout:rects()
     eq(layout:isOneRow(), true); eq(r.notation, nil)
-    eq(ids_of(layout), { "back", "clear", "erase", unpack(EDIT_UPPER) })
+    eq(ids_of(layout), EDIT_ONE_ROW)
     for _, button in ipairs(layout:buttons()) do
         eq(button.rect.w, 41, button.id) -- 39 on the emulator
         assert(contains(r.buttons, button.rect), button.id)
@@ -994,7 +999,7 @@ test("Edit: the color and the pieces are marked upper, and only those, wherever 
 test("Edit, H16: the color and the six pieces take the place of the strip of moves", function()
     local layout = with_sizes(632, 840, NOTATION)
     layout:showRow("edit")
-    eq(#layout:buttons(), 10)
+    eq(#layout:buttons(), 11)
     local strip = layout:rects().notation
     eq(#buttons_in(layout, strip), #EDIT_UPPER)
     for i, id in ipairs(EDIT_UPPER) do

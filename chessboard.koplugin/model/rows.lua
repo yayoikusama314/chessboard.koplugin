@@ -16,7 +16,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 
 -- The rows of buttons under the board, by name. Each has its buttons from the left edge and from
 -- the right edge, in order. The main row shows first; a button of OPENS shows another row instead
--- of acting, and the back button of any row shows the main one again. "fork" goes back to the last
+-- of acting, and the back button of any row shows the main one again (in the editor's, dropping
+-- the position set up, which "save" keeps). "fork" goes back to the last
 -- fork of the line of moves, and "backward" and "forward" step along it; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
 -- shows the game as a QR code that opens it on lichess, and "close". A row with upper buttons puts
@@ -28,7 +29,7 @@ local FLOATING = {
     more = { left = { Rows.BACK, "size", "reset", "cut", "split", "qr", "dark" },
         right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
-    edit = { left = { Rows.BACK, "clear", "erase" }, right = {},
+    edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
         upper = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" } },
 }
 local OPENS = { size = "size", edit = "edit", more = "more" }
@@ -46,7 +47,7 @@ local SPLIT = {
         "float", "swap", "dark", "qr" }, navigation = { "fork", "backward", "forward" },
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,
-        "clear", "erase" }, navigation = {}, all = true, order = Split.READING },
+        "clear", "erase", "save" }, navigation = {}, all = true, order = Split.READING },
 }
 
 -- Buttons that resize the board, with how many steps each takes. Each is disabled at the limit it
