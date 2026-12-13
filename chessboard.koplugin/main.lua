@@ -2,6 +2,7 @@
 --
 -- Copyright (C) 2026 Felipe Marelli
 -- Licensed under the GNU Affero General Public License, version 3: see LICENSE.
+local ConfirmBox = require("ui/widget/confirmbox")
 local Device = require("device")
 local Game = require("chess/game")
 local I18n = require("i18n")
@@ -11,6 +12,7 @@ local PrefsFile = require("prefsfile")
 local ReaderArea = require("ui/readerarea")
 local Session = require("model/session")
 local Theme = require("ui/theme")
+local Tips = require("model/tips")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Window = require("ui/window")
@@ -94,7 +96,8 @@ function ChessBoard:init()
         sizes = Theme.SIZES,
     }
     self.session = Session.new(assert(Game.new()))
-    local ok, warning = Preferences.apply(PrefsFile.read(), self.layout, self.session)
+    self.tips = Tips.new()
+    local ok, warning = Preferences.apply(PrefsFile.read(), self.layout, self.session, self.tips)
     if not ok then
         logger.warn("chessboard:", warning)
     end
@@ -104,7 +107,7 @@ end
 -- Called by the reader when it saves its settings: on closing the book, on suspend and now and
 -- then. The choices kept across books go to the plugin's own file.
 function ChessBoard:onSaveSettings()
-    PrefsFile.write(Preferences.of(self.layout, self.session))
+    PrefsFile.write(Preferences.of(self.layout, self.session, self.tips))
 end
 
 function ChessBoard:addToMainMenu(menu_items)
@@ -127,7 +130,29 @@ function ChessBoard:onReaderReady()
     self:addToHighlightDialog()
     if os.getenv("CHESSBOARD_SELFTEST") then
         self.selftest = require("selftest/runner").start(self)
+    else
+        -- On the next tick: the reader is shown only once it is ready, and would cover the tip.
+        UIManager:nextTick(function() self:showTip() end)
     end
+end
+
+-- The next tip not seen yet, if any, with a single button that dismisses it for good.
+function ChessBoard:showTip()
+    local tip = self.tips:next()
+    if not tip then
+        return
+    end
+    UIManager:show(ConfirmBox:new{
+        text = I18n.t(tip.text),
+        icon = "notice-info",
+        no_ok_button = true,
+        dismissable = false,
+        cancel_text = I18n.t("Got it"),
+        cancel_callback = function()
+            self.tips:dismiss(tip.name)
+            self:onSaveSettings()
+        end,
+    })
 end
 
 -- A button in the dialog of a text selected in the book, that plays its moves on the board; only
