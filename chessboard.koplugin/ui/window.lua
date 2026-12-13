@@ -485,9 +485,23 @@ local function look_of(button, pressed, view)
     return { down = button.id == pressed, dim = lightening(button, view), bare = is_bare(button) }
 end
 
--- One button of the row, whole. view is the session view.
-local function paint_button(bb, button, pressed, view, axis)
-    local side = Kit.iconSide(button.rect, is_bare(button))
+-- The side of the icons of the bare buttons of a row: the least that fits them all, so that the
+-- eraser, in a taller cell under the board, is as big as the pieces above it.
+local function bare_side(buttons)
+    local side
+    for _, button in ipairs(buttons) do
+        if is_bare(button) then
+            local each = Kit.iconSide(button.rect, true)
+            side = math.min(side or each, each)
+        end
+    end
+    return side
+end
+
+-- One button of the row, whole. view is the session view; bare: the side of a bare button's icon
+-- (see bare_side).
+local function paint_button(bb, button, pressed, view, axis, bare)
+    local side = is_bare(button) and bare or Kit.iconSide(button.rect, false)
     Kit.button(bb, button.rect, look_of(button, pressed, view), function(target, face, ink)
         paint_icon(target, button.id, face, side, view, ink, axis)
     end)
@@ -539,7 +553,8 @@ end
 function Window:repaintButton(id)
     local button, rects = self.layout:button(id), self.layout:rects()
     local view = self:sessionView()
-    paint_button(Screen.bb, button, self.layout:pressedButton(), view, self.layout:splitAxis())
+    paint_button(Screen.bb, button, self.layout:pressedButton(), view, self.layout:splitAxis(),
+        bare_side(self.layout:buttons()))
     paint_lift(Screen.bb, rects)
     show_now(rects.window)
 end
@@ -592,8 +607,10 @@ function Window:paintTo(bb)
     paint_chips(bb, self.layout:chips(), view)
     local pressed = self.layout:pressedButton()
     local axis = self.layout:splitAxis()
-    for _, button in ipairs(self.layout:buttons()) do
-        paint_button(bb, button, pressed, view, axis)
+    local buttons = self.layout:buttons()
+    local bare = bare_side(buttons)
+    for _, button in ipairs(buttons) do
+        paint_button(bb, button, pressed, view, axis, bare)
     end
     Board.paint(bb, self.layout, view)
     if pressed then
