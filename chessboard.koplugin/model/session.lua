@@ -2,6 +2,7 @@
 -- it with a second tap, and the marks that go with that.
 local Editor = require("model/editor")
 local Export = require("model/export")
+local Movetext = require("model/movetext")
 local Rules = require("chess/rules")
 local Scoresheet = require("model/scoresheet")
 
@@ -436,6 +437,46 @@ function Session:takeBack()
     end
     moved(self, false)
     return true
+end
+
+-- Why the moves of a text selected cannot be played, as i18n keys: the side its first move is
+-- marked as when the other one is to move.
+local WRONG_SIDE = {
+    w = "The line starts with a move by White, and Black is to move: nothing was loaded.",
+    b = "The line starts with a move by Black, and White is to move: nothing was loaded.",
+}
+
+-- Whether a text selected in a book has any move to play (see model/movetext.lua).
+function Session.hasMoves(text)
+    return #Movetext.read(text) > 0
+end
+
+-- Plays the moves of a text selected in a book (see model/movetext.lua) from the position shown,
+-- as if they were played on the board one by one: the position shown is the one after the last.
+-- Moves that differ from the line start a variation. All or none: the number of moves played; or
+-- nil, the i18n key of why none was, and the move that cannot be played as the book writes it
+-- (Movetext.name), if it was that. The side of the first move is checked, when the text marks it;
+-- its number is not.
+function Session:loadMoves(text)
+    self:interrupt()
+    local reads = Movetext.read(text)
+    if #reads == 0 then
+        return nil, "The text selected has no moves."
+    end
+    local position = self.game:position()
+    local side = reads[1].color
+    if side and side ~= Rules.turn(position) then
+        return nil, WRONG_SIDE[side]
+    end
+    local moves, refused = Movetext.moves(position, reads)
+    if not moves then
+        return nil, "%1 cannot be played on the board: nothing was loaded.", Movetext.name(refused)
+    end
+    for _, move in ipairs(moves) do
+        assert(self.game:play(move))
+    end
+    moved(self, true)
+    return #moves
 end
 
 -- a1 is dark.

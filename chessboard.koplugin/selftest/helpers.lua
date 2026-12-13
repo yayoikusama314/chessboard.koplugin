@@ -261,6 +261,7 @@ end
 
 Helpers.topWidget = top_widget
 Helpers.answerDialog = answer_dialog
+Helpers.dialogButton = dialog_button
 Helpers.center = center
 Helpers.betweenButtons = between_buttons
 Helpers.offset = offset

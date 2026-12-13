@@ -329,3 +329,32 @@ test("a move captures when it takes a piece on its target, or a pawn en passant"
     eq(Rules.isCapture(position, move("a1a8")), false)
     eq(Rules.isCapture(pos("r3k3/8/8/8/8/8/8/R3K3 w - - 0 1"), move("a1a8")), true)
 end)
+
+-- The UCI of the move parseSan reads, nil when it reads none.
+local function read_san(position, san)
+    local found = Rules.parseSan(position, san)
+    return found and Rules.moveToUci(found)
+end
+
+test("a move in the usual notation is read against the legal moves", function()
+    local start = pos(Rules.START_FEN)
+    eq(read_san(start, "e4"), "e2e4"); eq(read_san(start, "Nf3"), "g1f3")
+    eq(read_san(start, "Nf3+!?"), "g1f3"); eq(read_san(start, "Ng1f3"), "g1f3")
+    eq(read_san(start, "e5"), nil); eq(read_san(start, "Nd2"), nil); eq(read_san(start, "hello"), nil)
+    local knights = pos("4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1")
+    eq(read_san(knights, "Nbd2"), "b1d2"); eq(read_san(knights, "Nfd2"), "f1d2")
+end)
+
+test("a move that fits more than one legal move is ambiguous, and none is read", function()
+    local knights = pos("4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1")
+    eq({ Rules.parseSan(knights, "Nd2") }, { nil, "ambiguous" })
+    eq({ Rules.parseSan(knights, "Nd3") }, { nil, "no move" })
+end)
+
+test("castling and promotion are read, with letters O or zeros", function()
+    local castles = pos("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+    eq(read_san(castles, "O-O"), "e1g1"); eq(read_san(castles, "0-0-0"), "e1c1")
+    local promoting = pos("1n2k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+    eq(read_san(promoting, "a8=Q"), "a7a8q"); eq(read_san(promoting, "axb8N+"), "a7b8n")
+    eq(read_san(promoting, "a8"), nil)
+end)

@@ -62,7 +62,7 @@ local function distance(from, to)
 end
 
 function SelfTest:gesture(ges)
-    ges.time = 0
+    ges.time = ges.time or 0
     UIManager:sendEvent(Event:new("Gesture", ges))
 end
 
@@ -254,6 +254,7 @@ local SCENARIOS = {
     prefs = require("selftest/prefs"),
     pages = require("selftest/pages"),
     reflow = require("selftest/reflow"),
+    pgn = require("selftest/pgn"),
 }
 
 function SelfTest.start(plugin)

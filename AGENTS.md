@@ -121,6 +121,7 @@ PURE LUA (no KOReader; all with tests in spec/)
   model/rect.lua      rectangles as plain tables
   model/sizes.lua     the design sizes of the window
   model/export.lua    the game as PGN and as a lichess link
+  model/movetext.lua  the moves of a line selected in a book, read to play them
   model/library.lua   saved positions
   model/state.lua     full state of the book, to a plain table and back
   chess/game.lua      game: move tree and cursor
@@ -172,6 +173,7 @@ rules.sanText(position, move) -- -> "Nbd7+" | nil, err
 rules.sanString(san)          -- -> "Nbd7+"   (the parts rules.san gives, in one string)
 rules.moveToUci(move, position) -- -> "e2e4"
 rules.parseUci(position, uci) -- -> move | nil   (does not check that it is legal)
+rules.parseSan(position, san) -- -> legal move | nil, "ambiguous" | "no move"   ("Nf3+!", "0-0", "e8Q")
 rules.validate(position)      -- -> true | nil, reason   (reason in English, the i18n key)
 rules.perft(position, depth)  -- -> number
 ```
@@ -315,6 +317,8 @@ session:chooseContinuation(index)   session:deleteVariation()   session:takeBack
 session:deletion()         -- -> nil (main line) | { text = "Delete the variation %1 (%2 moves)?",
                            --      moves = "3. g3 fxg3 4. hxg3…", count = 6 }   (the question to ask)
 session:reset()
+session:loadMoves(text)    -- -> number played | nil, i18n key, move refused as the book writes it
+Session.hasMoves(text)     -- whether a text selected in the book has moves to play
 session:resetting()        -- -> nil (no moves) | { text = "Start over? The game's %1 moves are deleted.",
                            --      count = 23 }   (the question to ask before reset)
 session:startEdit()  session:saveEdit()  session:discardEdit()  session:isEditing()
@@ -335,6 +339,19 @@ session:view()
 `deletion` words the question the cut button asks before `deleteVariation`: `text` is the i18n key, singular or plural by `count` (every move deleting it deletes), and `moves` its first three moves along its main line as the lichess PGN writes them, with an ellipsis when there are more; `ui/` fills `%1` and `%2` with `I18n.template`. `resetting` words the question the trash can of the main row asks before `reset`, the same way, with `count` every move of the game; with no moves there is none, and the trash can starts over at once. Both questions are a KOReader `ConfirmBox` with Cancel and Delete; Cancel changes and repaints nothing. The editor's trash can (`clearBoard`) does not ask. `navigate` clears the selection and any pending promotion. The chips of a fork show when it is reached going on (forward, a move, a chip, the fork button, a cut), not going back (backward, held or not), so that stepping back does not look like a call to choose; they stay as they are until the position changes. On a fork with its chips hidden, `navigate("fork")` shows them without moving; otherwise it goes to the fork behind. Whether they show is not saved: a session given a game on a fork shows none. While a promotion is pending, the choices are queen, knight, rook and bishop, in the file of the promotion square toward the center; a tap elsewhere (or outside the board) cancels it, and meanwhile the window does not move. The editor edits the starting position: it starts from the visible position; its color button sets both the piece color and the side to move, and alone shows the color chosen: the piece buttons always show White's pieces (`view().tool_pieces`), whatever the color, and a tap on a square puts one of the color chosen, or takes away the very piece chosen; `clearBoard` sets the starting position and, if already there, empties the board; `saveEdit` (the check mark) starts a new game only if the position changed, and refuses an invalid one, so that editing goes on (`view().buttons.save` is false); `discardEdit` (back, and closing the window or splitting it while editing) leaves the game and its line as they were. While editing, the notation carries no moves.
 
 `view().notation` is the current line around the position shown, up to 40 moves each side, with the marks of `tree.currentLine`. `notationLines` gives the lines the room of the moves shows, `room.rows` of them at most, `room.width` wide: with `room.tree` and variations, the tree of moves (`tree.lines`) in the window of lines that holds the current one (`tree.window`), which stays while the current line is in it (the first line shown is interaction state, not saved, forgotten when a new game starts); else the current line as `notation.lines` fits it, exactly as before variations. `settleLines` moves the window of lines and keeps the lines for the position shown and the room, like the chips; `ui/window.lua` calls it before every repaint it asks for. `notationLines`, called while painting, changes nothing: it gives what was settled, or works the lines out from the window settled last.
+
+`loadMoves` plays the moves of a text selected in the book (E06, the button "Play on the board" of the selection's dialog, shown only when `hasMoves`) from the position shown, as if played by hand, all or none: a move that is not legal or is ambiguous refuses them all, named with its number ("4…Re3"); so does a first move marked as the side not to move. The number is not checked.
+
+**`model/movetext.lua`**
+
+```lua
+movetext.read(text)          -- -> { { san = "Nf3", number = 12 | nil, color = "w" | "b" | nil }, ... }
+movetext.name(read)          -- -> "4…Re3", "5.Rg8", "…Nc6", "Nf3"
+movetext.parse(position, san)    -- -> legal move | nil   (also without its piece letter)
+movetext.moves(position, reads)  -- -> { move, ... } | nil, the read that names none
+```
+
+`read` leaves out move numbers, words that are not moves, and what lies between parentheses, brackets or braces; a number marks White's move and an ellipsis Black's, and the moves after a marked one take turns. Figurines become letters, castling with zeros is read. A move without its piece letter (a figurine printed as a picture) is read as a pawn's when one fits, else as the one piece's that fits.
 
 **`model/scoresheet.lua`**
 
@@ -416,7 +433,7 @@ chessboard.koplugin/
   chess/     rules.lua  game.lua  LICENSE-GPL-3.0
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
-             preferences.lua  export.lua
+             preferences.lua  export.lua  movetext.lua
   ui/        window.lua  board.lua  notation.lua  theme.lua
   assets/    pieces/merida/*.svg   icons/*.svg
   l10n/      es.lua

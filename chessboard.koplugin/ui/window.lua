@@ -131,6 +131,17 @@ local function show_qr(self)
         or InfoMessage:new{ text = I18n.t(err) })
 end
 
+-- Plays on the board the moves of a text selected in the book and opens the window on the
+-- position after them; or says why none was played.
+function Window:loadMoves(text)
+    local played, err, refused = self.session:loadMoves(text)
+    if played then
+        self:setOpen(true)
+    else
+        UIManager:show(InfoMessage:new{ text = I18n.template(err, refused) })
+    end
+end
+
 -- Repaints the window when a tap changed what it shows.
 local function repaint_if(self, changed)
     if changed then

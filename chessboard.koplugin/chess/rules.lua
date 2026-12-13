@@ -9,6 +9,8 @@
 -- letter apart so a figurine can replace it; moves are checked before they are applied; positions
 -- can be validated; the helpers tied to Ink Knight's games and screens were removed; the color of
 -- a piece, whether a move captures and the notation of a move as one string are public.
+-- Modified in December 2026: parseSan comes from Chess.parse_san of the same file, and refuses a
+-- move that fits more than one.
 --
 -- Unlike the rest of the plugin (AGPL-3.0), this file is licensed under the GNU General Public
 -- License, version 3 only: see LICENSE-GPL-3.0 in this folder. Section 13 of both licenses allows
@@ -720,6 +722,65 @@ function Rules.parseUci(position, uci)
         return { from = from, to = to, castle = rook }
     end
     return { from = from, to = to, promotion = promotion ~= "" and promotion or nil }
+end
+
+-- The king's file after castling on each side.
+local CASTLED_FILE = { short = 7, long = 3 }
+
+-- The legal castling to the side given, if any.
+local function castling(position, side)
+    for _, move in ipairs(Rules.legalMoves(position)) do
+        if move.castle and file_of(move.to) == CASTLED_FILE[side] then
+            return move
+        end
+    end
+end
+
+-- Castling as books write it, with letters O or zeros, and the side it goes to.
+local CASTLINGS_WRITTEN = { ["O-O"] = "short", ["0-0"] = "short", ["O-O-O"] = "long",
+    ["0-0-0"] = "long" }
+
+local function found_or_none(move)
+    if not move then
+        return nil, "no move"
+    end
+    return move
+end
+
+-- Reads a move in the usual English notation, such as Nf3, exd5, O-O or e8=Q+, against the legal
+-- moves of the position: the legal move it names; or nil and "ambiguous" when it fits more than
+-- one, or "no move" when it fits none. Checks and annotations are ignored, and the move named needs
+-- no more than the squares written: Nbd7 when only Nd7 is needed is read too.
+function Rules.parseSan(position, san)
+    local text = tostring(san):gsub("[+#!?]", "")
+    local side = CASTLINGS_WRITTEN[text]
+    if side then
+        return found_or_none(castling(position, side))
+    end
+    local promotion
+    if text:match("[1-8]=?[QRBNqrbn]$") then
+        promotion = text:sub(-1):lower()
+        text = text:gsub("=?[QRBNqrbn]$", "")
+    end
+    local kind, from_file, from_rank, to = text:match("^([KQRBN]?)([a-h]?)([1-8]?)x?([a-h][1-8])$")
+    if not to then
+        return nil, "no move"
+    end
+    local target = Rules.squareFromName(to)
+    local wanted = kind == "" and "p" or kind:lower()
+    local found
+    for _, move in ipairs(Rules.legalMoves(position)) do
+        if move.to == target and not move.castle and position.board[move.from]:lower() == wanted
+            and move.promotion == promotion
+            and (from_file == "" or file_of(move.from) == from_file:byte() - ("a"):byte() + 1)
+            and (from_rank == "" or rank_of(move.from) == tonumber(from_rank)) then
+            if found then
+                return nil, "ambiguous"
+            end
+            found = move
+        end
+    end
+    return found_or_none(found)
 end
 
 -- Whether a position set up by hand can be played: true, or nil and the reason, in English for

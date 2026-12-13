@@ -124,9 +124,28 @@ function ChessBoard:onReaderReady()
         zones[#zones + 1] = touch_zone(ges, overrides, function(g) return self:onDrag(g) end)
     end
     self.ui:registerTouchZones(zones)
+    self:addToHighlightDialog()
     if os.getenv("CHESSBOARD_SELFTEST") then
         self.selftest = require("selftest/runner").start(self)
     end
+end
+
+-- A button in the dialog of a text selected in the book, that plays its moves on the board; only
+-- when the text has moves. The name sorts it before "12_search", which KOReader keeps last.
+function ChessBoard:addToHighlightDialog()
+    self.ui.highlight:addToHighlightDialog("12_chessboard_moves", function(highlight)
+        return {
+            text = I18n.t("Play on the board"),
+            show_in_highlight_dialog_func = function()
+                return Session.hasMoves(highlight.selected_text.text)
+            end,
+            callback = function()
+                local text = highlight.selected_text.text
+                highlight:onClose()
+                self:guard("moves", self.window.loadMoves, self.window, text)
+            end,
+        }
+    end)
 end
 
 function ChessBoard:toggle()
