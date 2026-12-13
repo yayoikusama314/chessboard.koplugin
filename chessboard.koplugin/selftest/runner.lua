@@ -255,6 +255,7 @@ local SCENARIOS = {
     pages = require("selftest/pages"),
     reflow = require("selftest/reflow"),
     pgn = require("selftest/pgn"),
+    tip = require("selftest/tip"),
 }
 
 function SelfTest.start(plugin)
