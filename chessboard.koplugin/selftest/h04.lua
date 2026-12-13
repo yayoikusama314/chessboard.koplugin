@@ -162,7 +162,7 @@ local function h04(t, plugin)
         mark()
         local starts = {
             { center(layout:squareRect(29, false)), "pan_release" },
-            { center(layout:buttonRect("flip")), "swipe" },
+            { center(layout:buttonRect("undo")), "swipe" },
             { between_buttons(layout), "hold" },
         }
         for _, start in ipairs(starts) do

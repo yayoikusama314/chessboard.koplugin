@@ -428,6 +428,16 @@ function Session:deleteVariation()
     return true
 end
 
+-- Takes back the move that led to the position shown, when it is the last of its line (see
+-- game:takeBack), and drops the selection. Returns whether it did.
+function Session:takeBack()
+    if not self.game:takeBack() then
+        return false
+    end
+    moved(self, false)
+    return true
+end
+
 -- a1 is dark.
 local function is_light(sq)
     return (Rules.fileOf(sq) + Rules.rankOf(sq)) % 2 == 1
@@ -511,7 +521,8 @@ end
 -- What there is to draw: each square with its piece, its marks and whether it is a light one,
 -- whose turn it is, how the game stands, its last move and the ones before it, the chips of a fork
 -- (see chips), and which buttons can be used: "fork" shows the hidden chips of a fork or goes back
--- to the last fork, "cut" deletes the variation the position shown is in. While editing, see
+-- to the last fork, "cut" deletes the variation the position shown is in, "undo" takes back the
+-- last move of the line. While editing, see
 -- edit_view: buttons.save says whether the position set up can be saved, tool_pieces has the
 -- piece each piece button of the editor shows (White's, in either color), and unchosen the tool
 -- buttons to draw lighter.
@@ -536,7 +547,8 @@ function Session:view()
         chips = self:chips(),
         buttons = { close = true, flip = true, reset = true,
             backward = self.game:canBack(), forward = self.game:canForward(),
-            fork = self.sheet:canFork(), cut = self.game:canDeleteVariation() },
+            fork = self.sheet:canFork(), cut = self.game:canDeleteVariation(),
+            undo = self.game:canTakeBack() },
         tool_pieces = {},
         unchosen = {},
     }

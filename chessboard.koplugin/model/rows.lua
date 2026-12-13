@@ -18,15 +18,16 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- the right edge, in order. The main row shows first; a button of OPENS shows another row instead
 -- of acting, and the back button of any row shows the main one again (in the editor's, dropping
 -- the position set up, which "save" keeps). "fork" goes back to the last
--- fork of the line of moves, and "backward" and "forward" step along it; "more" opens a row with
+-- fork of the line of moves, and "backward" and "forward" step along it; "undo" takes back the last
+-- move of the line; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
 -- shows the game as a QR code that opens it on lichess, and "close". A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
-    main = { left = { Rows.PEEK, Rows.MOVE, "flip", "edit", "more" },
+    main = { left = { Rows.PEEK, Rows.MOVE, "undo", "edit", "more" },
         right = { "forward", "backward", "fork" } },
-    more = { left = { Rows.BACK, "size", "reset", "cut", "split", "qr", "dark" },
+    more = { left = { Rows.BACK, "flip", "size", "reset", "cut", "split", "qr", "dark" },
         right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
@@ -43,8 +44,8 @@ local OPENS = { size = "size", edit = "edit", more = "more" }
 -- order: how they go in the grid (see Split.arrange), by priority from the bottom, or, for the
 -- editor's palette, read from the top left.
 local SPLIT = {
-    main = { ids = { "forward", "backward", "fork", "flip", "edit", "reset", "cut", "close",
-        "float", "swap", "dark", "qr" }, navigation = { "fork", "backward", "forward" },
+    main = { ids = { "forward", "backward", "fork", "undo", "edit", "reset", "cut", "close",
+        "float", "swap", "dark", "qr", "flip" }, navigation = { "fork", "backward", "forward" },
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,
         "clear", "erase", "save" }, navigation = {}, all = true, order = Split.READING },

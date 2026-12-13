@@ -255,3 +255,41 @@ test("C7: data that cannot be read gives nil and a message", function()
         eq(ok, true); eq(game, nil); eq(type(err), "string")
     end
 end)
+
+-- Taking back the last move ------------------------------------------------------------------
+
+test("taking back deletes the move that led to the end of the line, and goes back one", function()
+    local game = Games.of(nil, "e2e4", "e7e5")
+    eq(game:canTakeBack(), true)
+    eq(game:takeBack(), true)
+    eq(fen(game), AFTER_E4)
+    eq(game:canForward(), false)
+    eq(game:serialize().moves, { "e2e4" })
+end)
+
+test("nothing is taken back at the start, nor in the middle of a line", function()
+    local game = Games.of(nil)
+    eq(game:canTakeBack(), false)
+    eq(game:takeBack(), false)
+    game = Games.back(Games.of(nil, "e2e4", "e7e5"), 1)
+    eq(game:canTakeBack(), false)
+    eq(game:takeBack(), false)
+    eq(game:size(), 2)
+end)
+
+test("taking back a main move at a fork leaves the next continuation as the main one", function()
+    local game = Games.play(Games.back(Games.of(nil, "e2e4"), 1), "d2d4")
+    assert(game:back() and game:enter(1))
+    eq(game:takeBack(), true)
+    eq(game:serialize(), { start = Rules.START_FEN, moves = { "d2d4" }, cursor = 0 })
+end)
+
+test("taking back the last move of a variation goes on along the main line from its fork",
+    function()
+        local game = Games.play(Games.back(Games.of(nil, "e2e4", "e7e5"), 1), "c7c5")
+        eq(game:takeBack(), true)
+        eq(game:size(), 2)
+        eq(game:canForward(), true)
+        assert(game:forward())
+        eq(fen(game), AFTER_E4_E5)
+    end)

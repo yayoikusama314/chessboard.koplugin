@@ -30,6 +30,7 @@ local function h03(t, plugin)
         t:check("open flashes, to clear the ghost of the text under it",
             t.repaints[1] and t.repaints[1].refresh == "flashui",
             t.repaints[1] and t.repaints[1].refresh)
+        t:tapRect(layout:buttonRect("more"))
         t.repaints = {}
         t:tapRect(layout:buttonRect("flip"))
     end)
@@ -41,6 +42,7 @@ local function h03(t, plugin)
         t:check("flip does not flash", t.repaints[1] and t.repaints[1].refresh == "ui",
             t.repaints[1] and t.repaints[1].refresh)
         t:tapRect(layout:buttonRect("flip"))
+        t:tapRect(layout:buttonRect("back"))
     end)
     step(function()
         t:check("flip again turns it back", not session:flipped())

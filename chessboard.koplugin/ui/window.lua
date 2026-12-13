@@ -186,6 +186,7 @@ local ACTIONS = {
     forward = function(self) repaint_if(self, self.session:navigate("forward")) end,
     fork = function(self) repaint_if(self, self.session:navigate("fork")) end,
     cut = cut,
+    undo = function(self) repaint_if(self, self.session:takeBack()) end,
     smaller = function(self) resize(self, -1) end,
     bigger = function(self) resize(self, 1) end,
     split = function(self) split(self, true) end,

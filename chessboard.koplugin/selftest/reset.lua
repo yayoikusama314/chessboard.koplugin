@@ -9,13 +9,23 @@ local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 local top_widget = Helpers.topWidget
 
--- The reset button: back to the start position, dropping the moves and the selection.
+-- The undo button, which takes back the last move, and the reset button: back to the start
+-- position, dropping the moves and the selection.
 local function reset(t, plugin)
     local layout, session = plugin.layout, plugin.session
     local steps, step = new_steps(plugin)
     step(function()
         t:watchRepaints()
         plugin:toggle()
+    end)
+    step(function()
+        tap_squares(t, plugin, "e2", "e4", "e7", "e5")
+        tap_buttons(t, plugin, "undo")
+        t:shot("undone")
+        t:check("undo takes back the last move", session.game:size() == 1
+            and square_view(plugin, "e7").piece == "p", session.game:size())
+        tap_buttons(t, plugin, "undo")
+        t:check("and the one before it", session.game:size() == 0, session.game:size())
     end)
     step(function()
         tap_squares(t, plugin, "e2", "e4", "e7", "e5", "g1")

@@ -48,7 +48,7 @@ end)
 
 test("C2: close, flip and reset can always be used; at the start there is nowhere to go", function()
     eq(Session.new(assert(Game.new())):view().buttons, { close = true, flip = true, reset = true,
-        backward = false, forward = false, fork = false, cut = false })
+        backward = false, forward = false, fork = false, cut = false, undo = false })
 end)
 
 -- H07
@@ -1031,4 +1031,18 @@ test("E01 C12: the cut button deletes the variation shown, disabled on the main 
     eq(session:view().notation.current, 2)
     eq(session:view().buttons.cut, false)
     eq(session:deleteVariation(), false)
+end)
+
+test("the undo button takes back the last move of the line, and only there", function()
+    local session = session_at()
+    eq(session:view().buttons.undo, false)
+    eq(session:takeBack(), false)
+    tap(session, "e2", "e4", "e7", "e5", "g1")
+    eq(session:view().buttons.undo, true)
+    eq(session:takeBack(), true)
+    eq(piece_on(session, "e5"), nil); eq(piece_on(session, "e7"), "p")
+    eq(session:view().squares[sq("g1")].marks.selected, nil)
+    eq(session:view().buttons.forward, false)
+    session:navigate("back")
+    eq(session:view().buttons.undo, false)
 end)

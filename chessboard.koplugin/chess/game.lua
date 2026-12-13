@@ -236,6 +236,17 @@ local function variation_start(self)
     return node.parent and node or nil
 end
 
+-- Deletes a move with everything after it; the position it was played from becomes the current
+-- one, and its current line goes on along the main continuation if it went along the move.
+local function delete_from(self, node)
+    local parent = node.parent
+    table.remove(parent.children, index_of(parent, node))
+    if parent.walked == node then
+        parent.walked = nil
+    end
+    self.cursor = parent
+end
+
 -- True when the current position is in a variation (see deleteVariation).
 function Game:canDeleteVariation()
     return variation_start(self) ~= nil
@@ -285,12 +296,23 @@ function Game:deleteVariation()
     if not start then
         return false
     end
-    local fork = start.parent
-    table.remove(fork.children, index_of(fork, start))
-    if fork.walked == start then
-        fork.walked = nil
+    delete_from(self, start)
+    return true
+end
+
+-- True when the current position is the end of its line: reached by a move, with nothing after it.
+function Game:canTakeBack()
+    return self.cursor.parent ~= nil and next_of(self.cursor) == nil
+end
+
+-- Takes back the move that led to the current position, when nothing follows it (see canTakeBack):
+-- it is deleted, and the position before it becomes the current one; when it was the main
+-- continuation of its position, the next one in order takes its place. Returns whether it did.
+function Game:takeBack()
+    if not self:canTakeBack() then
+        return false
     end
-    self.cursor = fork
+    delete_from(self, self.cursor)
     return true
 end
 

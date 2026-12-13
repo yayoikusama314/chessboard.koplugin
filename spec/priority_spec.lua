@@ -12,9 +12,9 @@ local ids_of = Rects.buttonIds
 
 local PORTRAIT, LANDSCAPE = Splits.PORTRAIT, Splits.LANDSCAPE
 -- The buttons of the main row split, by priority, and those that step along the line: E01 put the
--- fork button third, and cut after reset.
-local PRIORITY = { "forward", "backward", "fork", "flip", "edit", "reset", "cut", "close", "float",
-    "swap", "dark", "qr" }
+-- fork button third, and cut after reset; undo took the place of flip, which went last.
+local PRIORITY = { "forward", "backward", "fork", "undo", "edit", "reset", "cut", "close", "float",
+    "swap", "dark", "qr", "flip" }
 local NAVIGATION = { "fork", "backward", "forward" }
 local DOTS, BACK = "open_drawer", "close_drawer"
 
@@ -192,18 +192,18 @@ test("a grid by priority gets smaller cells where the drawer or a line of moves 
 -- Expected grids --------------------------------------------------------------------------------
 
 -- The grid in portrait at the default split, closed and with its drawer open.
-local PORTRAIT_CLOSED = { { "flip", "edit", DOTS }, { "fork", "backward", "forward" } }
-local PORTRAIT_OPEN = { { "qr" }, { "float", "swap", "dark" }, { "reset", "cut", "close" },
-    { "flip", "edit", BACK }, { "fork", "backward", "forward" } }
+local PORTRAIT_CLOSED = { { "undo", "edit", DOTS }, { "fork", "backward", "forward" } }
+local PORTRAIT_OPEN = { { "qr", "flip" }, { "float", "swap", "dark" }, { "reset", "cut", "close" },
+    { "undo", "edit", BACK }, { "fork", "backward", "forward" } }
 
 test("at the default split, two rows of three in portrait, one row in landscape", function()
     local closed, open = grids(split(PORTRAIT))
     eq(closed, PORTRAIT_CLOSED)
     eq(open, PORTRAIT_OPEN)
     closed, open = grids(split(LANDSCAPE))
-    eq(closed, { { "flip", "edit", DOTS, "fork", "backward", "forward" } })
-    eq(open, { { "qr" }, { "reset", "cut", "close", "float", "swap", "dark" },
-        { "flip", "edit", BACK, "fork", "backward", "forward" } })
+    eq(closed, { { "undo", "edit", DOTS, "fork", "backward", "forward" } })
+    eq(open, { { "qr", "flip" }, { "reset", "cut", "close", "float", "swap", "dark" },
+        { "undo", "edit", BACK, "fork", "backward", "forward" } })
 end)
 
 -- The board gives way to the least room beside it (Split.leastRoom): in portrait the grid keeps
@@ -215,9 +215,9 @@ test("the board at its biggest: two rows of three in portrait, as at the default
         eq(closed, PORTRAIT_CLOSED)
         eq(open, PORTRAIT_OPEN)
         closed, open = grids(place_divider(split(LANDSCAPE), "biggest"))
-        eq(closed, { { "flip", "edit", "reset", "cut", "close", "float", DOTS, "fork", "backward",
+        eq(closed, { { "undo", "edit", "reset", "cut", "close", "float", DOTS, "fork", "backward",
             "forward" } })
-        eq(open, { { "swap", "dark", "qr" }, { "flip", "edit", "reset", "cut", "close", "float",
+        eq(open, { { "swap", "dark", "qr", "flip" }, { "undo", "edit", "reset", "cut", "close", "float",
             BACK, "fork", "backward", "forward" } })
     end)
 
@@ -227,9 +227,9 @@ test("the board at its smallest: two rows of five in portrait, two of four in la
     function()
         local closed = grids(place_divider(split(PORTRAIT), "smallest"))
         eq(closed, { { "reset", "cut", "close", "float", DOTS },
-            { "flip", "edit", "fork", "backward", "forward" } })
+            { "undo", "edit", "fork", "backward", "forward" } })
         closed = grids(place_divider(split(LANDSCAPE), "smallest"))
-        eq(closed, { { "edit", "reset", "cut", DOTS }, { "flip", "fork", "backward", "forward" } })
+        eq(closed, { { "edit", "reset", "cut", DOTS }, { "undo", "fork", "backward", "forward" } })
     end)
 
 test("the grid takes at most its share of the room, unless its least cells need more", function()

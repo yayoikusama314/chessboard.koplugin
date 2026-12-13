@@ -96,7 +96,7 @@ end)
 
 -- The buttons of the main row, from left to right.
 -- E01 put the fork button in the place of close, which went to the more row.
-local MAIN_ROW = { "peek", "move", "flip", "edit", "more", "fork", "backward", "forward" }
+local MAIN_ROW = { "peek", "move", "undo", "edit", "more", "fork", "backward", "forward" }
 
 -- The buttons of the row shown that lie in an area.
 local function buttons_in(layout, area)
@@ -134,7 +134,7 @@ local function assert_buttons_fit(layout, scale)
     eq(count, #layout:buttons())
 end
 
-test("C2, E01 C6: eye, move, flip, edit and more from the left; fork, backward and forward at"
+test("C2, E01 C6: eye, move, undo, edit and more from the left; fork, backward and forward at"
     .. " the right", function()
         local layout = new(632, 840)
         local row = layout:rects().buttons
@@ -243,7 +243,7 @@ end)
 test("C10: taps on the buttons and between them", function()
     local layout = new(632, 840)
     eq(layout:hit(center(layout:buttonRect("fork"))), { zone = "button", button = "fork" })
-    eq(layout:hit(center(layout:buttonRect("flip"))), { zone = "button", button = "flip" })
+    eq(layout:hit(center(layout:buttonRect("undo"))), { zone = "button", button = "undo" })
     eq(layout:hit(center(layout:buttonRect("edit"))), { zone = "button", button = "edit",
         opens = "edit" })
     -- On a big screen the row has room between the left buttons and the right ones.
@@ -319,7 +319,7 @@ test("H04 C1: the move button comes after the eye, on the same grid as the other
     for _, size in ipairs(SCREENS) do
         local layout = new(size[1], size[2])
         local eye = layout:buttonRect("peek")
-        local move, after = layout:buttonRect("move"), layout:buttonRect("flip")
+        local move, after = layout:buttonRect("move"), layout:buttonRect("undo")
         eq(move, { x = eye.x + eye.w, y = after.y, w = after.w, h = after.h })
         eq(after.x, move.x + move.w)
         eq(layout:hit(center(move)), { zone = "button", button = "move" })
@@ -450,7 +450,7 @@ test("the move button let go where it was says so, a drag that moved the window 
         eq({ layout:endDrag(x, y) }, { false, true })
         layout:startDrag(x, y, false)
         eq({ layout:endDrag(x - 40, y - 300) }, { true })
-        local bx, by = center(layout:buttonRect("flip"))
+        local bx, by = center(layout:buttonRect("undo"))
         layout:startDrag(bx, by, false)
         eq({ layout:endDrag(bx, by) }, { false, false })
     end)
@@ -681,7 +681,7 @@ test("H04 C1: a drag from anywhere on the window but the move button is the wind
     local r = layout:rects()
     local move, more = layout:buttonRect("move"), layout:buttonRect("more")
     local points = {
-        { center(layout:buttonRect("fork")) }, { center(layout:buttonRect("flip")) },
+        { center(layout:buttonRect("fork")) }, { center(layout:buttonRect("undo")) },
         { r.window.x, r.window.y }, { r.ranks.x + 2, r.ranks.y + 50 },
         { r.files.x + 50, r.files.y + 2 }, { move.x + move.w, move.y + 2 },
         { more.x + more.w, more.y + 2 },
@@ -714,12 +714,13 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often: back, size, reset, cut, split, QR, dark"
-    .. " and close at the right (E01)", function()
+test("the more button shows the buttons used less often: back, flip, size, reset, cut, split, QR,"
+    .. " dark and close at the right (E01)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "back", "size", "reset", "cut", "split", "qr", "dark", "close" })
+        eq(ids_of(layout), { "back", "flip", "size", "reset", "cut", "split", "qr", "dark",
+            "close" })
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
         eq(tap_button(layout, "reset"), { zone = "button", button = "reset" })
         eq(tap_button(layout, "close"), { zone = "button", button = "close" })
