@@ -451,15 +451,26 @@ local function lightening(button, view)
     end
 end
 
--- How a button looks: its card darker while it is held, lighter as lightening says, and bare, with
--- no card, for the upper ones (the color and the pieces of the editor).
+-- The buttons of the editor's tools, the pieces and the eraser, by id.
+local TOOLS = {}
+for _, id in ipairs(Session.toolButtons()) do
+    TOOLS[id] = true
+end
+
+-- Whether a button is drawn bare, with no card: the upper ones (the color and the pieces of the
+-- editor) and the editor's tools, so that the eraser looks like the pieces it goes with.
+local function is_bare(button)
+    return button.upper or TOOLS[button.id] or false
+end
+
+-- How a button looks: its card darker while it is held, lighter as lightening says, and bare.
 local function look_of(button, pressed, view)
-    return { down = button.id == pressed, dim = lightening(button, view), bare = button.upper }
+    return { down = button.id == pressed, dim = lightening(button, view), bare = is_bare(button) }
 end
 
 -- One button of the row, whole. view is the session view.
 local function paint_button(bb, button, pressed, view, axis)
-    local side = Kit.iconSide(button.rect, button.upper)
+    local side = Kit.iconSide(button.rect, is_bare(button))
     Kit.button(bb, button.rect, look_of(button, pressed, view), function(target, face, ink)
         paint_icon(target, button.id, face, side, view, ink, axis)
     end)
