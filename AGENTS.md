@@ -111,6 +111,7 @@ PURE LUA (no KOReader; all with tests in spec/)
                       line with its marks
   model/chips.lua     the chips of a fork: which show, in rows, and where
   model/preferences.lua  the choices kept across books, to a plain table and back
+  model/tips.lua      the tips shown once: the next to show, those seen
   model/editor.lua    editing session: tool, place, erase, turn,
                       castling inference, validation
   model/layout.lua    window state and geometry: place, size, limits, states,
@@ -354,6 +355,18 @@ movetext.moves(position, reads)  -- -> { move, ... } | nil, the read that names 
 
 `read` leaves out move numbers, words that are not moves, and what lies between parentheses, brackets or braces; a number marks White's move and an ellipsis Black's, and the moves after a marked one take turns. Figurines become letters, castling with zeros is read. A move without its piece letter (a figurine printed as a picture) is read as a pawn's when one fits, else as the one piece's that fits.
 
+**`model/tips.lua`**
+
+```lua
+Tips.PLAY_MOVES               -- the names of the tips
+Tips.new()                    tips:use(names)   -- names: a list of tips:seen
+tips:next()                   -- -> nil (all seen) | { name, text = i18n key }
+tips:dismiss(name)            -- -> whether it was not seen before
+tips:seen()                   -- -> the names seen, sorted
+```
+
+A tip shows once, on opening a book, a fresh install too: a `ConfirmBox` with only "Got it", not dismissed by a tap outside it; the button saves it as seen in the preferences file at once (`Preferences.of`/`apply` carry the names under `tips`). The self-test never shows one by itself.
+
 **`model/scoresheet.lua`**
 
 ```lua
@@ -434,7 +447,7 @@ chessboard.koplugin/
   chess/     rules.lua  game.lua  LICENSE-GPL-3.0
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
-             preferences.lua  export.lua  movetext.lua
+             preferences.lua  tips.lua  export.lua  movetext.lua
   ui/        window.lua  board.lua  notation.lua  theme.lua
   assets/    pieces/merida/*.svg   icons/*.svg
   l10n/      es.lua
