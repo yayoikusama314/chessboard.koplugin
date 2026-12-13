@@ -67,7 +67,7 @@ local function dark(t, plugin)
     end)
     step(function()
         editor_shot("split_editor_light", "b")
-        tap_buttons(t, plugin, "back", "float")
+        tap_buttons(t, plugin, "save", "float")
         plugin:toggle()
     end)
     return steps

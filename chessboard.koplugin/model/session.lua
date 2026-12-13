@@ -234,6 +234,15 @@ function Session:saveEdit()
     return true
 end
 
+-- The question to ask before back drops an edit, as resetting words its own: text, the i18n key.
+-- Nil when there is nothing to drop: no edit going, or the position as it was when it started.
+function Session:discarding()
+    if not self.editor or not self.editor:isChanged() then
+        return nil
+    end
+    return { text = "Discard the position set up?" }
+end
+
 -- Ends editing and drops what was set up: the game and its line stay as they were. False when
 -- there was nothing being edited.
 function Session:discardEdit()

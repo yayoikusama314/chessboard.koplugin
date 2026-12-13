@@ -149,12 +149,13 @@ local function repaint_if(self, changed)
     end
 end
 
--- Asks, with a line of text, before an action that deletes something: Delete runs it, as the
--- button tapped would; Cancel leaves the window as it was, unpainted.
-local function ask_before(self, text, name, action)
+-- Asks, with a line of text, before an action that deletes something: ok (Delete, unless another
+-- text is given) runs it, as the button tapped would; Cancel leaves the window as it was,
+-- unpainted.
+local function ask_before(self, text, name, action, ok)
     UIManager:show(ConfirmBox:new{
         text = text,
-        ok_text = I18n.t("Delete"),
+        ok_text = I18n.t(ok or "Delete"),
         cancel_text = I18n.t("Cancel"),
         ok_callback = function() self:run(name, action) end,
     })
@@ -248,6 +249,22 @@ function ACTIONS.save(self)
     end
 end
 
+-- What to ask before showing a row, for the rows that drop something: the main one, shown by the
+-- editor's back, drops the position set up. Each gives the session's question, or nil.
+local ROW_ASKS = {
+    main = function(session) return session:discarding() end,
+}
+
+-- Shows another row of buttons, asking first when showing it drops something (see ROW_ASKS).
+local function open_row(self, name)
+    local asks = ROW_ASKS[name]
+    local question = asks and asks(self.session)
+    if not question then
+        return show_row(self, name)
+    end
+    ask_before(self, I18n.t(question.text), name, function() show_row(self, name) end, "Discard")
+end
+
 local function tap_square(self, sq)
     repaint_if(self, self.session:tapSquare(sq).changed)
 end
@@ -303,7 +320,7 @@ function Window:onTap(ges)
     elseif hit.chip then
         self:run("chip", tap_chip, hit.chip)
     elseif hit.opens and not self.session:isPromoting() then
-        self:run(hit.button, show_row, hit.opens)
+        self:run(hit.button, open_row, hit.opens)
     else
         self:pressButton(hit, ACTIONS)
     end

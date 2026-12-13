@@ -1,13 +1,16 @@
 -- The self-test scenario edit (see selftest/runner.lua).
 local Helpers = require("selftest/helpers")
+local I18n = require("i18n")
 
+local answer_dialog = Helpers.answerDialog
 local new_steps = Helpers.newSteps
 local square_view = Helpers.squareView
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
+local top_widget = Helpers.topWidget
 
 -- Editing the start position: unchanged it keeps the line, then the flow the story describes,
--- saved, then an invalid position, which cannot be saved and is dropped with back.
+-- saved, then an invalid position, which cannot be saved and is dropped with back, after asking.
 local function edit(t, plugin)
     local layout, session = plugin.layout, plugin.session
     local steps, step = new_steps(plugin)
@@ -59,8 +62,25 @@ local function edit(t, plugin)
         t:check("an invalid position cannot be saved", layout:shownRow() == "edit",
             layout:shownRow())
         tap_buttons(t, plugin, "back")
-        t:check("and back drops it, keeping the game it came from",
-            start() == "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", start())
+    end)
+    step(function()
+        t:shot("discard_asks")
+        t:check("back asks before dropping it",
+            top_widget().text == I18n.t("Discard the position set up?"), top_widget().text)
+        answer_dialog(t, "Cancel")
+    end)
+    step(function()
+        t:check("cancelled, editing goes on", layout:shownRow() == "edit"
+            and session:isEditing() and top_widget() == plugin.ui, layout:shownRow())
+        tap_buttons(t, plugin, "back")
+    end)
+    step(function()
+        answer_dialog(t, "Discard")
+    end)
+    step(function()
+        t:check("discarded, the main row shows, and the game it came from stays",
+            layout:shownRow() == "main" and not session:isEditing()
+            and start() == "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", start())
         plugin:toggle()
     end)
     return steps

@@ -3,6 +3,8 @@ return {
     ["Cancel"] = "Cancelar",
     ["Chess board"] = "Tablero de ajedrez",
     ["Delete"] = "Borrar",
+    ["Discard"] = "Descartar",
+    ["Discard the position set up?"] = "¿Descartar la posición armada?",
     ["Delete the variation %1 (%2 move)?"] = "¿Borrar la variante %1 (%2 jugada)?",
     ["Delete the variation %1 (%2 moves)?"] = "¿Borrar la variante %1 (%2 jugadas)?",
     ["%1 cannot be played on the board: nothing was loaded."] =
