@@ -129,10 +129,9 @@ function ChessBoard:onReaderReady()
     self.ui:registerTouchZones(zones)
     self:addToHighlightDialog()
     if os.getenv("CHESSBOARD_SELFTEST") then
+        -- A tip would cover what the scenarios tap: only the scenario tip shows them.
+        self.hides_tips = true
         self.selftest = require("selftest/runner").start(self)
-    else
-        -- On the next tick: the reader is shown only once it is ready, and would cover the tip.
-        UIManager:nextTick(function() self:showTip() end)
     end
 end
 
@@ -173,9 +172,13 @@ function ChessBoard:addToHighlightDialog()
     end)
 end
 
+-- Opens or closes the board; opened, it shows the next tip not seen yet.
 function ChessBoard:toggle()
     if self.window then
         self.window:toggle()
+        if self.layout:isOpen() and not self.hides_tips then
+            self:showTip()
+        end
     end
 end
 

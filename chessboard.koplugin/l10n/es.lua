@@ -23,16 +23,10 @@ return {
     ["The line starts with a move by Black, and White is to move: nothing was loaded."] =
         "La línea empieza con una jugada de las negras y juegan las blancas: no se cargó nada.",
     ["Tip: play a line from the book\n\n"
-        .. "Select the moves of a line in the text, as you would to highlight them, and tap "
-        .. "\"Play on the board\" in the menu that appears. The moves are played from the "
-        .. "position on the board, and the board opens to show the position after them.\n\n"
-        .. "It works in EPUB books, and in PDF or DjVu books that have a text layer. If a "
-        .. "move can't be played, none of them is, and a message says which one."] =
+        .. "Select the moves in the text and tap \"Play on the board\". It works in EPUB "
+        .. "books, and in PDF or DjVu books with a text layer."] =
         "Tip: jugar una línea del libro\n\n"
-        .. "Selecciona las jugadas de una línea en el texto, como para subrayarlas, y toca "
-        .. "\"Jugar en el tablero\" en el menú que aparece. Las jugadas se hacen desde la "
-        .. "posición del tablero, y el tablero se abre con la posición después de ellas.\n\n"
-        .. "Funciona en libros EPUB, y en PDF o DjVu que tengan capa de texto. Si una jugada "
-        .. "no se puede hacer, no se hace ninguna, y un mensaje indica cuál.",
+        .. "Selecciona las jugadas en el texto y toca \"Jugar en el tablero\". Funciona en "
+        .. "libros EPUB, y en PDF o DjVu con capa de texto.",
     ["The game is too long for a QR code."] = "La partida es demasiado larga para un código QR.",
 }

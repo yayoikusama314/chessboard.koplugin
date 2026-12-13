@@ -1,5 +1,5 @@
--- The tips shown once, when a book is first opened with a version that brings them: the next one
--- to show, and those seen, as a plain list of names to keep among the preferences.
+-- The tips shown once, when the board is first opened with a version that brings them: the next
+-- one to show, and those seen, as a plain list of names to keep among the preferences.
 local Tips = {}
 Tips.__index = Tips
 
@@ -10,11 +10,8 @@ local ALL = {
     {
         name = Tips.PLAY_MOVES,
         text = "Tip: play a line from the book\n\n"
-            .. "Select the moves of a line in the text, as you would to highlight them, and tap "
-            .. "\"Play on the board\" in the menu that appears. The moves are played from the "
-            .. "position on the board, and the board opens to show the position after them.\n\n"
-            .. "It works in EPUB books, and in PDF or DjVu books that have a text layer. If a "
-            .. "move can't be played, none of them is, and a message says which one.",
+            .. "Select the moves in the text and tap \"Play on the board\". It works in EPUB "
+            .. "books, and in PDF or DjVu books with a text layer.",
     },
 }
 

@@ -365,7 +365,7 @@ tips:dismiss(name)            -- -> whether it was not seen before
 tips:seen()                   -- -> the names seen, sorted
 ```
 
-A tip shows once, on opening a book, a fresh install too: a `ConfirmBox` with only "Got it", not dismissed by a tap outside it; the button saves it as seen in the preferences file at once (`Preferences.of`/`apply` carry the names under `tips`). The self-test never shows one by itself.
+A tip shows once, on opening the board from the menu, a fresh install too: a `ConfirmBox` with only "Got it", not dismissed by a tap outside it; the button saves it as seen in the preferences file at once (`Preferences.of`/`apply` carry the names under `tips`). The self-test never shows one by itself.
 
 **`model/scoresheet.lua`**
 
