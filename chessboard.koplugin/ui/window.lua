@@ -107,10 +107,22 @@ local function resize(self, steps)
     reshape(self, steps > 0, self.layout.resize, steps)
 end
 
--- Takes the window down to the button in the corner, dropping a promotion waiting for its piece;
--- the page shows again where it was, with no flash, as when it closes.
+-- How high the reader's status bar is at the bottom of the screen: 0 when it does not show.
+local function footer_height(view)
+    return view.footer_visible and view.footer and view.footer:getHeight() or 0
+end
+
+-- Keeps the minimized window over the reader's status bar, which shows, hides or changes height.
+function Window:followFooter()
+    reshape(self, false, self.layout.setFooter, footer_height(self.view))
+end
+
+-- Takes the window down to the button in the corner, over the reader's status bar, dropping a
+-- promotion waiting for its piece; the page shows again where it was, with no flash, as when it
+-- closes.
 local function minimize(self)
     self.session:interrupt()
+    self.layout:setFooter(footer_height(self.view))
     reshape(self, false, self.layout.minimize)
 end
 
@@ -348,9 +360,11 @@ end
 
 -- True when the tap was on the window, so that the reader does not get it.
 function Window:onTap(ges)
+    -- What was tapped, before the drop: lifting the finger from the tile of the window minimized
+    -- brings the window back, with something else under the finger.
+    local hit = self.layout:hit(ges.pos.x, ges.pos.y, self.session:flipped())
     -- A tap is a finger lifted where it went down: it ends the touch that started it.
     self:drop(ges.pos)
-    local hit = self.layout:hit(ges.pos.x, ges.pos.y, self.session:flipped())
     if not hit then
         self.area:toReader(ges)
         return false
@@ -481,14 +495,10 @@ local function icon_name(id, axis, dark)
     return (id == "swap" and axis == "x") and "swap-x" or id
 end
 
--- The buttons that show a piece instead of an icon, besides the editor's: the window minimized is
--- a knight, so that it reads as the chess board.
-local PIECE_ICONS = { [Rows.RESTORE] = "N" }
-
 -- The icon of a button, in ink; in the edit row, the pieces show in the color they are put in.
 -- axis: the one the screen is split along. view is the session view.
 local function paint_icon(bb, id, face, side, view, ink, axis)
-    local piece = view.tool_pieces[id] or PIECE_ICONS[id]
+    local piece = view.tool_pieces[id]
     if id == "color" then
         paint_color(bb, face, side, view.edit.color, ink)
     elseif piece then
@@ -599,13 +609,27 @@ function Window:sessionView()
     return view
 end
 
+-- The window minimized: a tile with a knight, so that it reads as the chess board. Held, to be
+-- dragged, its frame thickens as that of the window held by its move button.
+local function paint_minimized(bb, rect, held)
+    local style = Theme.MINIMIZED
+    local radius = math.floor(rect.w * style.round + 0.5)
+    local border = Theme.px(held and Theme.SIZES.lift or style.border)
+    Kit.tile(bb, rect, radius, border, Theme.BUTTON.face, Theme.GRAY.frame)
+    Kit.bitmap(bb, Theme.pieceIcon(style.knight, math.floor(rect.w * style.piece + 0.5)), rect)
+end
+
 -- Paints the button held down straight on the screen and shows it at once, with the frame of the
--- window held by it.
+-- window held by it; minimized, the tile, held or let go.
 function Window:repaintButton(id)
-    local button, rects = self.layout:button(id), self.layout:rects()
+    local rects = self.layout:rects()
     local view = self:sessionView()
-    paint_button(Screen.bb, button, self.layout, view, icon_sides(self.layout))
-    paint_lift(Screen.bb, rects)
+    if self.layout:mode() == "minimized" then
+        paint_minimized(Screen.bb, rects.window, self.layout:pressedButton())
+    else
+        paint_button(Screen.bb, self.layout:button(id), self.layout, view, icon_sides(self.layout))
+        paint_lift(Screen.bb, rects)
+    end
     show_now(rects.window)
 end
 
@@ -643,6 +667,9 @@ function Window:paintTo(bb)
     end
     local rects = self.layout:rects()
     local view = self:sessionView()
+    if self.layout:mode() == "minimized" then
+        return paint_minimized(bb, rects.window, self.layout:pressedButton())
+    end
     paint_frame(bb, rects)
     if rects.divider then
         paint_divider(bb, rects, self.layout:isDividing())
@@ -660,10 +687,7 @@ function Window:paintTo(bb)
     for _, button in ipairs(self.layout:buttons()) do
         paint_button(bb, button, self.layout, view, sides)
     end
-    -- Minimized, the window is only its button.
-    if rects.board then
-        Board.paint(bb, self.layout, view)
-    end
+    Board.paint(bb, self.layout, view)
     if pressed then
         paint_lift(bb, rects)
     end

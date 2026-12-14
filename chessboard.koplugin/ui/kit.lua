@@ -122,6 +122,13 @@ function Kit.chip(bb, cell, paint_face)
     paint_face(bb, card, style.ink)
 end
 
+-- A tile: rect filled with face, framed in ink border pixels thick, its corners rounded by radius,
+-- and nothing painted around it.
+function Kit.tile(bb, rect, radius, border, face, ink)
+    rounded(bb, rect, radius, ink)
+    rounded(bb, Rect.inset(rect, border), math.max(0, radius - border), face)
+end
+
 -- A box filling rect in a gray, with the corners of the card of a chip (as high as a button of the
 -- floating window): the ground of the text of the moves.
 function Kit.box(bb, rect, color)

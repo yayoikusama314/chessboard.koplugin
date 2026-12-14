@@ -59,6 +59,17 @@ Theme.BUTTON = {
     unchosen = 0.6,
 }
 
+-- The window minimized (issue #2): a tile in the face of the buttons, framed in the black of the
+-- window frame border design pixels thick, its corners rounded by the share round of its side, with
+-- the knight of the color that stands out on it taking the share piece of it: black, solid and
+-- with no gray shading, on the light face. Nothing around it: it sits on the page by itself.
+Theme.MINIMIZED = {
+    border = 2,
+    round = 0.24,
+    piece = 0.78,
+    knight = "n",
+}
+
 -- The divider of the split screen: a strip in ground (held while the finger is on it), with a grip
 -- in the middle, grip_length long along it and grip_width thick, in design pixels.
 Theme.DIVIDER = {
@@ -180,6 +191,7 @@ local DARK = {
     MARK = { selected = gray(0x00), target = gray(0x22), capture = gray(0x22),
         check = gray(0x44) },
     STATUS = { color = gray(0xFF) },
+    MINIMIZED = { knight = "N" },
     NOTATION = { background = gray(0x44), box = DARK_GRAY.gutter, color = gray(0xFF),
         off_line = gray(0xAA), bar = gray(0x77) },
     LABEL = { on_gutter = gray(0xFF), on_light = gray(0x44), on_dark = gray(0xFF) },

@@ -213,6 +213,13 @@ function ChessBoard:resetLayout()
     end
 end
 
+-- Sent by the reader's status bar when it shows or hides.
+function ChessBoard:onReaderFooterVisibilityChange()
+    if self.window then
+        self:guard("footer", self.window.followFooter, self.window)
+    end
+end
+
 function ChessBoard:onCloseDocument()
     if self.selftest then
         self.selftest:stop()
