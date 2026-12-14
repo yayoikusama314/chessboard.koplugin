@@ -82,8 +82,10 @@ function Window:setOpen(open)
     if open ~= self.layout:isOpen() then
         self:holdDoubleTap(open)
     end
+    -- Where it was too: closing from a row of two lines of buttons shows the main one, lower.
+    local before = self.layout:rects()
     self.layout:setOpen(open)
-    self:refresh(self.layout:dirtyRect(), open)
+    self:refresh(self.layout:dirtyRect(before), open)
     self:fitReader()
 end
 

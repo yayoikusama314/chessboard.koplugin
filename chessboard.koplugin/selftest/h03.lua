@@ -17,7 +17,8 @@ local function h03(t, plugin)
     local steps, step = new_steps(plugin)
     step(function()
         t:shot("page")
-        t.page_pixels = grab(layout:rects().window)
+        t.page_rect = layout:rects().window
+        t.page_pixels = grab(t.page_rect)
         t:watchRepaints()
         plugin:toggle()
     end)
@@ -91,17 +92,18 @@ local function h03(t, plugin)
     end)
     step(function()
         t.repaints = {}
+        t.open_window = layout:rects().window
         t:tapRect(layout:buttonRect("close"))
     end)
     step(function()
         t:shot("closed")
-        local window = layout:rects().window
+        local window = t.open_window
         t:check("close closes", not layout:isOpen())
         t:check("close repaints only the window", #t.repaints == 1
             and same_rect(t.repaints[1], window))
         t:check("close does not flash", t.repaints[1] and t.repaints[1].refresh == "ui",
             t.repaints[1] and t.repaints[1].refresh)
-        local diff = differences(t.page_pixels, grab(window))
+        local diff = differences(t.page_pixels, grab(t.page_rect))
         t:check("the page is clean after closing", diff == 0, diff .. " pixels differ")
     end)
     return steps
