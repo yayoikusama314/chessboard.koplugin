@@ -21,14 +21,15 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- fork of the line of moves, and "backward" and "forward" step along it; "undo" takes back the last
 -- move of the line; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
--- shows the game as a QR code that opens it on lichess, and "close". A row with upper buttons puts
+-- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
+-- screen (model/settings.lua), and "close". A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, "undo", "edit", "more" },
         right = { "forward", "backward", "fork" } },
-    more = { left = { Rows.BACK, "flip", "size", "reset", "cut", "split", "qr", "dark" },
-        right = { "close" } },
+    more = { left = { Rows.BACK, "flip", "size", "reset", "cut", "split", "qr", "dark",
+        "settings" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
         upper = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" } },

@@ -715,12 +715,12 @@ end
 local STEP = 6 -- SIZES.size_step on the emulator
 
 test("the more button shows the buttons used less often: back, flip, size, reset, cut, split, QR,"
-    .. " dark and close at the right (E01)", function()
+    .. " dark, settings and close at the right (E01, issue #1)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
         eq(ids_of(layout), { "back", "flip", "size", "reset", "cut", "split", "qr", "dark",
-            "close" })
+            "settings", "close" })
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
         eq(tap_button(layout, "reset"), { zone = "button", button = "reset" })
         eq(tap_button(layout, "close"), { zone = "button", button = "close" })
