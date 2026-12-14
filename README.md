@@ -28,6 +28,8 @@ A KOReader plugin for reading chess books: an interactive board that floats **ov
 
 <img src="screenshots/split.png" width="300" alt="The screen split: the book above; below, the board and the tree of moves, with the chips of a fork"/> <img src="screenshots/dark.png" width="300" alt="The split screen drawn dark"/>
 
+<img src="screenshots/minimized.png" width="300" alt="The board minimized to a tile in the bottom right corner, the page free to read"/>
+
 ## Install
 
 From Storefront or AppStore, searching for "Chess Board". Or by hand: copy the `chessboard.koplugin` folder to `koreader/plugins/` on the reader and restart KOReader.
