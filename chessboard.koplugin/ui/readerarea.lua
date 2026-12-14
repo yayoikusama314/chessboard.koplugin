@@ -10,6 +10,11 @@
 -- (below the board, or on its right), the book is painted shifted to its part, and the gestures on
 -- it are shifted back before the reader gets them. Refreshes the reader asks for a region of are
 -- not shifted.
+--
+-- The bands of the screen the board's part keeps free (Layout:freeRects) are painted the page's
+-- white before the reader paints, so that what another plugin paints there after (a status line
+-- with no ground) shows on a clean page.
+local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
@@ -23,7 +28,14 @@ ReaderArea.__index = ReaderArea
 
 -- ui: the ReaderUI.
 function ReaderArea.new(ui)
-    return setmetatable({ ui = ui, rect = nil }, ReaderArea)
+    return setmetatable({ ui = ui, rect = nil, free = {} }, ReaderArea)
+end
+
+-- Paints the bands kept free the page's white, on the screen at x, y.
+function ReaderArea:clearFree(bb, x, y)
+    for _, band in ipairs(self.free) do
+        bb:paintRect(x + band.x, y + band.y, band.w, band.h, Blitbuffer.COLOR_WHITE)
+    end
 end
 
 -- The book is laid out whole for its part, not partly as KOReader does by default
@@ -184,6 +196,7 @@ function ReaderArea:shiftPaint()
             return area.view_paint(v, bb, x, y)
         end
         local dx, dy = area:shift()
+        area:clearFree(bb, x, y)
         area.painting = true
         local ok, err = pcall(area.view_paint, v, bb, x + dx, y + dy)
         area.painting = false
@@ -212,8 +225,10 @@ end
 
 -- Fits the book to rect, or to the whole screen when rect is nil; nothing is done when it is
 -- already fitted to it, unless forced (the screen turned, and KOReader fitted it to the whole
--- screen). True when it changed: the whole screen has to be painted again.
-function ReaderArea:fit(rect, force)
+-- screen). True when it changed: the whole screen has to be painted again. free: the bands of the
+-- screen kept free, painted white from the next paint on.
+function ReaderArea:fit(rect, force, free)
+    self.free = free or {}
     if Rect.same(rect, self.rect) and not (force and rect) then
         return false
     end

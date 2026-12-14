@@ -87,6 +87,27 @@ local function room_of(screen_w, screen_h, edges)
         cross = cross - edges.above - edges.below, screen_cross = cross }
 end
 
+-- The bands of the screen the board's part keeps free (Split.edges), next to its window: as wide
+-- as the window, at its ends along the split and at its sides across it. Those of no pixels are
+-- left out.
+function Split.freeRects(axis, window, edges)
+    local a, b = lengths(axis, window.x, window.y)
+    local len, cross = lengths(axis, window.w, window.h)
+    local bands = {
+        along(axis, a - edges.before, edges.before, b, cross),
+        along(axis, a + len, edges.after, b, cross),
+        along(axis, a, len, b - edges.above, edges.above),
+        along(axis, a, len, b + cross, edges.below),
+    }
+    local free = {}
+    for _, band in ipairs(bands) do
+        if band.w > 0 and band.h > 0 then
+            free[#free + 1] = band
+        end
+    end
+    return free
+end
+
 -- The side of a square of a board with its coordinates in room pixels, never under the least.
 local function square_in(room, px)
     return math.max(px.min_square, math.floor((room - 2 * px.gutter) / FILES))

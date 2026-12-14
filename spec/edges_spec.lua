@@ -122,3 +122,36 @@ test("edges that are not whole pixels, 0 or more, are a programming error", func
         eq(pcall(layout.setEdges, layout, edges[1], edges[2]), false)
     end
 end)
+
+-- The bands kept free, cleared to the page's white before the reader paints (ui/readerarea.lua).
+
+test("portrait: the band kept free is under the board's part with the book first, above it with"
+    .. " the book second, as wide as the screen", function()
+        eq(split(PORTRAIT):freeRects(), { band(PORTRAIT, PORTRAIT[2] - BOTTOM, PORTRAIT[2]) })
+        eq(split(PORTRAIT, true):freeRects(), { band(PORTRAIT, 0, TOP) })
+    end)
+
+test("landscape: the bands kept free are above and under the board's part, as wide as it, never"
+    .. " over the book", function()
+        for _, second in ipairs({ false, true }) do
+            local layout = split(LANDSCAPE, second)
+            local window, reader = layout:rects().window, layout:rects().reader
+            eq(layout:freeRects(), {
+                { x = window.x, y = 0, w = window.w, h = TOP },
+                { x = window.x, y = LANDSCAPE[2] - BOTTOM, w = window.w, h = BOTTOM },
+            })
+            for _, free in ipairs(layout:freeRects()) do
+                eq(overlap(free, reader), false)
+            end
+        end
+    end)
+
+test("no bands are kept free with no margins, floating or closed", function()
+    eq(Splits.new(PORTRAIT):freeRects(), {})
+    local layout = split(PORTRAIT)
+    layout:setSplit(false)
+    eq(layout:freeRects(), {})
+    layout = split(PORTRAIT)
+    layout:setOpen(false)
+    eq(layout:freeRects(), {})
+end)

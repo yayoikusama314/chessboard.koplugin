@@ -247,6 +247,15 @@ function Layout:edges()
     return self.free_edges.top, self.free_edges.bottom
 end
 
+-- The bands of the screen kept free at its edges while split and open (Split.freeRects), for what
+-- another plugin paints there; none else.
+function Layout:freeRects()
+    if not (self.open and self.split) then
+        return {}
+    end
+    return Split.freeRects(self:splitAxis(), self:rects().window, self:splitEdges())
+end
+
 -- A number of pixels to keep free at an edge: a whole number, 0 or more; nil when it is not one.
 local function edge_pixels(value)
     if type(value) == "number" and value >= 0 and value == math.floor(value) then

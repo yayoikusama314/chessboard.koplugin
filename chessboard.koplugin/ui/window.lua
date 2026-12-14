@@ -33,11 +33,12 @@ function Window.new(view, layout, session, area, save_preferences)
         save_preferences = save_preferences }, Window)
 end
 
--- Gives the book the part of the screen the layout leaves it: all of it, unless split and open.
+-- Gives the book the part of the screen the layout leaves it: all of it, unless split and open;
+-- and the bands of the screen kept free, to paint white.
 -- The screen is painted again whole when that changed. forced: the screen turned, and KOReader
 -- gave the book the whole of it.
 function Window:fitReader(forced)
-    self.area:fit(self.layout:readerRect(), forced)
+    self.area:fit(self.layout:readerRect(), forced, self.layout:freeRects())
 end
 
 -- A copy of a rect as a KOReader Geom: Geom:new would turn the rect itself into one, and the

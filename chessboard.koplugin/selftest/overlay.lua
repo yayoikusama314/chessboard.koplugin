@@ -1,6 +1,7 @@
 -- The self-test scenario overlay (see selftest/runner.lua): issue #1, the board split under
 -- another plugin's view module that paints at the foot of the whole screen, as Bookends does its
--- status line. The bottom margin set in the settings screen leaves it room.
+-- status line. The bottom margin set in the settings screen leaves it room, cleared to the page's
+-- white.
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Helpers = require("selftest/helpers")
@@ -46,16 +47,18 @@ local function paint_after_board(view)
     return modules
 end
 
--- How many pixels of a rect are not black.
-local function not_black(rect)
+-- How many pixels of a rect are not of a gray (0 black, 255 white).
+local function not_of(rect, gray)
     local count = 0
     for _, value in ipairs(grab(rect)) do
-        if value ~= 0 then
+        if value ~= gray then
             count = count + 1
         end
     end
     return count
 end
+
+local BLACK, WHITE = 0, 255
 
 local function repaint_reader(ui)
     UIManager:setDirty(ui.dialog, "full")
@@ -87,12 +90,13 @@ local function overlay(t, plugin)
         t:shot("other_module")
         local window = layout:rects().window
         t:check("without a margin, the other module paints over the foot of the board",
-            window.y + window.h == Screen:getHeight() and not_black(foot()) == 0)
-        tap_buttons(t, plugin, "float", "more", "settings")
+            window.y + window.h == Screen:getHeight() and not_of(foot(), BLACK) == 0)
+        ui.view.view_modules = t.view_modules
+        tap_buttons(t, plugin, "settings")
     end)
     step(function()
         t:shot("settings")
-        t:check("the gear opens the settings screen, both margins at 0",
+        t:check("split, the gear in the drawer opens the settings screen, both margins at 0",
             #dialog_buttons("0 px") == 2, tostring(top_widget()))
         t:tapRect(lowest_button("0 px").dimen)
     end)
@@ -107,15 +111,19 @@ local function overlay(t, plugin)
         answer_dialog(t, "Save")
     end)
     step(function()
-        t:check("saved, the layout keeps the margins", select(2, layout:edges()) == foot().h)
-        tap_buttons(t, plugin, "split")
+        t:shot("saved")
+        local window = layout:rects().window
+        t:check("saved, the board's part ends above the bottom margin",
+            window.y + window.h == foot().y, (window.y + window.h) .. " " .. foot().y)
+        local free = layout:freeRects()
+        t:check("and the band kept free is the page's white", #free == 1
+            and not_of(free[1], WHITE) == 0, #free .. " bands")
+        paint_after_board(ui.view)
+        repaint_reader(ui)
     end)
     step(function()
-        t:shot("split_margin")
-        local window = layout:rects().window
-        t:check("split, the board's part ends above the bottom margin",
-            window.y + window.h == foot().y, (window.y + window.h) .. " " .. foot().y)
-        t:check("and the other module's band shows whole under it", not_black(foot()) == 0)
+        t:shot("other_module_margin")
+        t:check("the other module's band shows whole under the board", not_of(foot(), BLACK) == 0)
         tap_squares(t, plugin, "g1")
     end)
     step(function()
