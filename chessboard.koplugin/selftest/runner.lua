@@ -256,6 +256,7 @@ local SCENARIOS = {
     reflow = require("selftest/reflow"),
     pgn = require("selftest/pgn"),
     tip = require("selftest/tip"),
+    overlay = require("selftest/overlay"),
 }
 
 function SelfTest.start(plugin)

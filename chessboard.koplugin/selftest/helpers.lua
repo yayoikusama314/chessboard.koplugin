@@ -17,18 +17,46 @@ local function top_widget()
     return stack[#stack].widget
 end
 
--- The button of the dialog shown on top whose text is label, found among its widgets.
-local function dialog_button(label)
-    local pending = { top_widget() }
+-- The widgets inside a widget shown, itself included, that pass a test.
+local function widgets_in(shown, passes)
+    local found, pending = {}, { shown }
     while #pending > 0 do
         local widget = table.remove(pending)
-        if widget.text == label and widget.callback then
-            return widget
+        if passes(widget) then
+            found[#found + 1] = widget
         end
         for _, child in ipairs(widget) do
             pending[#pending + 1] = child
         end
     end
+    return found
+end
+
+-- The widgets that pass a test inside the topmost widget shown that has any: a dialog under the
+-- keyboard it shows is looked into too.
+local function shown_widgets(passes)
+    local stack = UIManager._window_stack
+    for i = #stack, 1, -1 do
+        local found = widgets_in(stack[i].widget, passes)
+        if #found > 0 then
+            return found
+        end
+    end
+    return {}
+end
+
+-- The buttons of the dialog shown on top whose text is label, found among its widgets.
+local function dialog_buttons(label)
+    return shown_widgets(function(widget) return widget.text == label and widget.callback end)
+end
+
+local function dialog_button(label)
+    return dialog_buttons(label)[1]
+end
+
+-- The dialog asking for a text shown on top, under its keyboard.
+local function input_dialog()
+    return shown_widgets(function(widget) return widget.setInputText ~= nil end)[1]
 end
 
 -- Taps the button of the dialog shown on top whose text is label, as a finger would, once the
@@ -262,6 +290,8 @@ end
 Helpers.topWidget = top_widget
 Helpers.answerDialog = answer_dialog
 Helpers.dialogButton = dialog_button
+Helpers.dialogButtons = dialog_buttons
+Helpers.inputDialog = input_dialog
 Helpers.center = center
 Helpers.betweenButtons = between_buttons
 Helpers.offset = offset
