@@ -92,6 +92,7 @@ DEPENDS ON KOREADER (no automated tests; checked with screenshots)
   ui/window.lua       paints the window; translates gestures into model calls
   ui/board.lua        paints board, pieces and marks
   ui/notation.lua     paints the strip of moves
+  ui/settings.lua     the settings screen: paints the list of model/settings.lua
   ui/editor.lua       paints the editor palette and tools
   ui/theme.lua        drawing sizes, grays, piece and icon cache
   store.lua           reads and writes the document settings
@@ -113,6 +114,7 @@ PURE LUA (no KOReader; all with tests in spec/)
   model/chips.lua     the chips of a fork: which show, in rows, and where
   model/preferences.lua  the choices kept across books, to a plain table and back
   model/tips.lua      the tips shown once: the next to show, those seen
+  model/settings.lua  the settings screen: its list, stepped, written, saved
   model/editor.lua    editing session: tool, place, erase, turn,
                       castling inference, validation
   model/layout.lua    window state and geometry: place, size, limits, states,
@@ -237,6 +239,8 @@ layout:dirtyRect(previous_rects)
 layout:serialize()         layout.deserialize(table, screen)
 layout:preferences()       layout:usePreferences(table)   -- the choices kept across books
 layout:setDrawer(open)     layout:isDrawerOpen()          -- split, the buttons behind the dots
+layout:setEdges(top, bottom)   layout:edges()   -- pixels kept free at the screen's edges, split
+layout:splitEdges()        -- -> <split.edges> for the axis and the book first or second
 layout:movesRoom()         -- -> nil | { rect = <rects().notation>, line = height of a line,
                            --          rows = whole lines in it, tree = whether split,
                            --          ends = split, the cells at the ends of the grid's bottom row }
@@ -245,7 +249,8 @@ layout:movesRoom()         -- -> nil | { rect = <rects().notation>, line = heigh
 - `sizes` carries design pixels defined in `model/sizes.lua` (`Theme.SIZES` in `ui/`), and `scale` is `layout.scaleFor` the screen: `row`, `button`, `border`, `margin`, `min_square`, `size_step`, `notation` (height of the move strip; 0 or nothing, no strip), `spacing` (gap between the board and a row that takes the place of the strip; split, on both sides of the room beside the board, next to the board and next to the edge of the screen), `divider`, `split_button`, `split_cell` (comfortable side of a split button), `split_room` (least room beside the split board in portrait), `split_least`, `chip` (height of a row of chips, split) and `chip_pad` (least room on each side of a chip's text).
 - The window shows one button row at a time, by name (`"main"`, `"size"`, the editor's). A button can open another row instead of acting (`opens`); `"back"` opens the main one; opening or closing the window goes back to the main one. To add a row, declare it in `model/rows.lua` with the button that opens it. A row can have top buttons, in the place of the move strip.
 - Buttons are laid out like a CSS flex row: if they don't fit at their size, they all shrink equally.
-- Main row, from the left: eye (while the finger is on it the window is hidden: `isHidden`), move (the only place from which a drag moves the window), undo (takes back the last move of the line), edit and more; on the right, fork (back to the last fork), backward and forward. Held down, the arrows go to the start and the end of the current line. The more row: back, flip, size, reset (trash can), cut (deletes a variation), split, QR and dark; close on the right.
+- Main row, from the left: eye (while the finger is on it the window is hidden: `isHidden`), move (the only place from which a drag moves the window), undo (takes back the last move of the line), edit and more; on the right, fork (back to the last fork), backward and forward. Held down, the arrows go to the start and the end of the current line. The more row: back, flip, size, reset (trash can), cut (deletes a variation), split, QR, dark and settings (the gear); close on the right.
+- Split, the board's part keeps free the pixels of `setEdges` (real pixels of the screen, saved with the preferences, 0 by default) at the edges of the screen it touches, for what another plugin paints there, such as Bookends' status line: in portrait the bottom one with the book first and the top one with it second, in landscape both; the book's part does not. Nothing is painted there. Floating, they change nothing.
 - At a fork (more than one continuation of the position shown), its continuations show as chips (`setChips`, `chips`; `ui/window.lua` gives them before every repaint it asks for, with the lines): floating, in one row in the place of the move strip, unless the row shown has top buttons; split, in rows as high as a button between the moves and the grid, on the grid's columns, as many as fit while a line of moves stays (one row, as low as a line of moves, when no line stays). The chips of a row are as wide; those that do not fit are left out, never the current one.
 - Split, the main row is by priority (`model/split.lua`): as many buttons as fit at a comfortable size, in whole rows at the foot of the room beside the board, fork and the arrows at the right end of the bottom row; when not all fit, the last cell has three dots (`open_drawer`) that open a drawer with the rest right above the grid, and turn into back (`close_drawer`); while it is open the moves and the chips do not show (`rects().notation`, `rects().chips` and `movesRoom()` are nil), and closing it shows them as before. The moves and the chips above the grid are as wide as it. The editor's row split uses the same grid but hides none of its buttons: rows for all of them, cells from their most (`split_button`) down, at the foot of the room, read as a palette from the top left (color, the pieces, back, clear, erase, save), row by row downwards, the row not full at the bottom from the left. While the board is bigger than at the default split (the book at `Split.TEXT_SHARE`), a grid keeps at least the columns it has there, its cells smaller, down to `split_least`; more columns than fit at that leave the rest to the drawer. Each split row says in `model/rows.lua` which order it takes (`order`). Split, the board is as big as fits beside the least room for the buttons and the moves (`Split.leastRoom`), with `spacing` on both its sides: `split_room` across in portrait (two columns of 75); a row of comfortable cells, the gap and one line of moves in landscape. On a screen too small for both, the board keeps its least size and the room gets what is left. The divider stops where the board stops growing: the board's part is never longer, along the split, than the biggest board with its coordinates, the borders and the divider, so at that limit the board fills its part; the limit is the screen's, the same whatever row shows.
 - A button that would do nothing comes with `enabled = false`, and `hit` treats it like the row between buttons (`{ zone = "button" }` without `button`). `hit` counts the thin window border as part of the neighboring zone; with the window closed it returns `nil`.
@@ -286,11 +291,14 @@ split.TEXT_SHARE  split.MIN_TEXT_SHARE  split.LEAST_LINES  split.GRID_SHARE
 split.BY_PRIORITY  split.READING             -- the orders of arrange
 split.axis(screen_w, screen_h)               -- -> "y" (portrait: book above or below) | "x"
 split.leastRoom(sizes, axis)                 -- design pixels kept beside the board
-split.textLimits(screen_w, screen_h, px)     -- -> least, most room of the book along the split:
+split.edges(axis, top, bottom, text_first)  -- -> { before, after, above, below }: what the board's
+                                             --    part keeps free along and across the split
+split.textLimits(screen_w, screen_h, px, edges)   -- -> least, most room of the book along the split:
                                              --    least = max(quarter, what the biggest board leaves)
-split.fitText(screen_w, screen_h, px, text)  split.textLength(screen_w, screen_h, px, share)
-split.shareOf(screen_w, screen_h, text)
-split.rects{ screen_w, screen_h, px, text_first, text, count, navigation, all, drawer, chips, current }
+split.fitText(screen_w, screen_h, px, text, edges)  split.textLength(screen_w, screen_h, px, share, edges)
+split.shareOf(screen_w, screen_h, text, edges)
+split.rects{ screen_w, screen_h, px, text_first, text, count, navigation, all, drawer, chips, current,
+             edges }
    -- -> { rects = { window, inner, reader, divider, board, controls, buttons, notation?, chips? },
    --      square, frame, grid = <priorityGrid>, chips = { { index, rect }, ... } }
 split.priorityGrid(room, px, count, navigation, all, columns)   -- columns: the least kept
@@ -300,7 +308,7 @@ split.arrange(grid, ids, navigation, order)  -- -> { shown = { { id, column, row
 split.travel(screen_w, screen_h, from_x, from_y, to_x, to_y)   -- how far the divider moved
 ```
 
-`model/layout.lua` keeps what `rects` gives until its state changes. `arrange` by priority puts navigation at the right end of the bottom row and the rest from the bottom up; `READING`, only for a grid that hides none and has no navigation, from the top left, row by row down, in as few rows as it takes at the foot of the grid. `text` is the book's room along the split, kept within `textLimits`; the board is as big as fits beside `leastRoom`.
+`model/layout.lua` keeps what `rects` gives until its state changes. `arrange` by priority puts navigation at the right end of the bottom row and the rest from the bottom up; `READING`, only for a grid that hides none and has no navigation, from the top left, row by row down, in as few rows as it takes at the foot of the grid. `text` is the book's room along the split, kept within `textLimits`; the board is as big as fits beside `leastRoom`. `edges` (from `split.edges`; none when nil) takes the pixels kept free off the screen the split has: along it, its length and the book's share are those of the screen without them.
 
 **`model/sizes.lua`**
 
@@ -381,6 +389,22 @@ scoresheet:settleLines(width_of, room)   scoresheet:notationLines(width_of, room
 
 The session owns one and asks it for what `session:chips`, `view().notation`, `settleLines` and `notationLines` give, which it answers as described there outside the editor. What it works out is kept for the position shown until it changes.
 
+**`model/settings.lua`**
+
+```lua
+Settings.TOP_EDGE  Settings.BOTTOM_EDGE      -- the names of the settings
+Settings.STEP  Settings.BIG_STEP  Settings.NOT_A_NUMBER
+Settings.new(screen_w, screen_h, top, bottom)   -- with the edges kept now (layout:edges())
+settings:rows()               -- -> { { name, label = i18n key, unit, value, less, more }, ... }
+settings:step(name, steps, big)   -- -> whether it changed   (within its limits)
+settings:write(name, text)    -- -> whether it changed | nil, NOT_A_NUMBER, least, most
+settings:reset()              -- the default values (0); -> whether any changed
+settings:isChanged()          settings:values()   -- -> { name = value }
+settings:save()               -- -> the values; they are the ones saved now
+```
+
+The settings screen (the gear of the more row) is a KOReader dialog: a row for each setting, its label, then -, the value and +; held, - and + take a big step; the value, tapped, opens the keyboard to write it. Under the list: Default values; Cancel and Save, enabled when something changed. Save takes the values up at once (`layout:setEdges`) and writes the preferences file. An edge keeps at most a quarter of the short side of the screen.
+
 **`model/editor.lua`**
 
 ```lua
@@ -448,8 +472,8 @@ chessboard.koplugin/
   chess/     rules.lua  game.lua  LICENSE-GPL-3.0
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
-             preferences.lua  tips.lua  export.lua  movetext.lua
-  ui/        window.lua  board.lua  notation.lua  theme.lua
+             preferences.lua  tips.lua  export.lua  movetext.lua  settings.lua
+  ui/        window.lua  board.lua  notation.lua  theme.lua  readerarea.lua  settings.lua
   assets/    pieces/merida/*.svg   icons/*.svg
   l10n/      es.lua
 spec/        run.lua  helper.lua  *_spec.lua  perft/
@@ -523,7 +547,7 @@ The only drag, moving the window, starts with `touch` and follows with `pan` and
 - Surfaces of 39 design pixels (7 mm on a 6-inch screen) or more for everything tapped, squares of 29 (5 mm) or more; when a row does not fit, its buttons shrink, never below the room for the gray square of a held button around its icon.
 - Thin borders, no shadows, gradients or textures.
 - A disabled button looks lighter (60 %) and does not respond.
-- Dialogs only to ask for a name or to confirm something that deletes data (a position set up in the editor included).
+- Dialogs only to ask for a name, to confirm something that deletes data (a position set up in the editor included), and the settings screen.
 - Texts in KOReader's interface font.
 
 ## Tests
