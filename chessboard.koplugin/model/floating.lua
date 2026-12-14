@@ -56,12 +56,13 @@ function Floating.defaultPlace(w, h, screen_w, screen_h, px)
     return math.floor((screen_w - w) / 2), math.max(0, screen_h - px.margin - h)
 end
 
--- The window minimized: one square button in the bottom right corner of the screen, as high as a
--- row of buttons with the frame around it, off the edges by the margin.
-function Floating.minimized(screen_w, screen_h, px)
-    local side = px.row + 2 * px.border
+-- The window minimized: a square tile px.minimized a side in the bottom right corner of the
+-- screen, off its right edge by the margin, and off its bottom edge by the margin over bottom, the
+-- pixels taken there by a status bar.
+function Floating.minimized(screen_w, screen_h, px, bottom)
+    local side = px.minimized
     return { x = math.max(0, screen_w - px.margin - side),
-        y = math.max(0, screen_h - px.margin - side), w = side, h = side }
+        y = math.max(0, screen_h - (bottom or 0) - px.margin - side), w = side, h = side }
 end
 
 -- One coordinate of the window, kept on the screen and off its edge by the margin when there is

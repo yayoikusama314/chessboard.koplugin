@@ -934,13 +934,78 @@ test("restored, the window is back where it was and as big", function()
     eq(layout:restore(), false)
 end)
 
-test("a drag from the minimized button is the window's and moves nothing", function()
-    local layout = minimized()
+-- Drags the minimized tile from its center by dx, dy; returns what endDrag gives.
+local function drag_tile(layout, dx, dy)
     local x, y = center(layout:rects().window)
     eq(layout:startDrag(x, y, false), true)
-    eq(layout:pressedButton(), nil)
-    eq(layout:endDrag(x - 200, y - 200), false)
+    eq(layout:pressedButton(), "restore")
+    return layout:endDrag(x + dx, y + dy)
+end
+
+test("the minimized tile is dragged as the window is, by the move button", function()
+    local layout = minimized()
+    local before = layout:rects()
+    local from = before.window
+    eq(drag_tile(layout, -200, -300), true)
+    local now = layout:rects().window
+    eq({ now.x, now.y, now.w }, { from.x - 200, from.y - 300, from.w })
     eq(layout:mode(), "minimized")
+    eq(layout:pressedButton(), nil)
+    local dirty = layout:dirtyRect(before)
+    assert(contains(dirty, from) and contains(dirty, now))
+end)
+
+test("the minimized tile let go with the finger on it, held or not, is a tap: the window comes"
+    .. " back",
+    function()
+        local layout = minimized()
+        eq(drag_tile(layout, 0, 0), true)
+        eq(layout:mode(), "normal")
+        layout:minimize()
+        eq({ drag_tile(layout, 3, -2) }, { true })
+        eq(layout:mode(), "normal")
+    end)
+
+test("the tile dragged against the edge it rests on stays minimized", function()
+    local layout = minimized()
+    local from = layout:rects().window
+    eq({ drag_tile(layout, 300, 300) }, { false, true })
+    eq(layout:mode(), "minimized")
+    eq(layout:rects().window, from)
+end)
+
+test("the dragged tile stays on the screen and over the bars at its bottom", function()
+    local layout = minimized()
+    local margin = Layout.px(SIZES.margin, SCALE)
+    layout:setFooter(20)
+    drag_tile(layout, 2000, 2000)
+    local r = layout:rects().window
+    eq({ r.x + r.w, r.y + r.h }, { 632 - margin, 840 - 20 - margin })
+    drag_tile(layout, -2000, -2000)
+    eq({ layout:rects().window.x, layout:rects().window.y }, { margin, margin })
+end)
+
+test("the tile stays where it was dragged, minimized again too, until the screen turns", function()
+    local layout = minimized()
+    drag_tile(layout, -100, -100)
+    local placed = layout:rects().window
+    layout:restore()
+    layout:minimize()
+    eq(layout:rects().window, placed)
+    layout:setScreen(632, 840)
+    eq(layout:rects().window, placed)
+    layout:setScreen(840, 632)
+    layout:setScreen(632, 840)
+    eq(layout:rects().window, minimized():rects().window)
+end)
+
+test("a drag from the tile or the move button moves only what it started on", function()
+    local layout = new(632, 840)
+    local window = layout:rects().window
+    layout:minimize()
+    drag_tile(layout, -50, -50)
+    layout:restore()
+    eq(layout:rects().window, window)
 end)
 
 test("only the open floating window minimizes", function()
@@ -960,6 +1025,35 @@ test("closing, opening or splitting the minimized window shows it whole again", 
     layout = minimized()
     layout:setSplit(true)
     eq(layout:mode(), "normal")
+end)
+
+test("minimized, the button keeps over the reader's status bar or the bottom edge kept free for"
+    .. " another bar, whichever is higher", function()
+        local layout = minimized()
+        local margin = Layout.px(SIZES.margin, SCALE)
+        local function gap()
+            local r = layout:rects().window
+            return 840 - (r.y + r.h) - margin
+        end
+        eq(layout:setFooter(20), true)
+        eq(layout:setFooter(20), false)
+        eq(gap(), 20)
+        layout:setEdges(0, 35)
+        eq(gap(), 35)
+        layout:setEdges(0, 10)
+        eq(gap(), 20)
+        layout:setFooter(0)
+        eq(gap(), 10)
+        layout:setFooter(nil)
+        layout:setEdges(0, 0)
+        eq(gap(), 0)
+    end)
+
+test("the reader's status bar changes nothing of the whole window", function()
+    local layout = new(632, 840)
+    local before = layout:rects().window
+    eq(layout:setFooter(40), false)
+    eq(layout:rects().window, before)
 end)
 
 test("minimized, the turned screen keeps the button in its corner", function()

@@ -78,12 +78,15 @@ function Layout.new(args)
         split_least = optional_px(sizes.split_least, scale),
         chip = optional_px(sizes.chip, scale),
         chip_pad = optional_px(sizes.chip_pad, scale),
+        minimized = px(sizes.minimized or sizes.row, scale),
     }
     self.fork = { needs = {}, current = 0 }
     self.open = false
     self.row = Rows.MAIN
     self.split = false
     self.minimized = false
+    self.tile = nil -- where the tile of the window minimized was dragged to; nil: in the corner
+    self.footer = 0
     self.drawer = false
     self.text_first = true
     self.text_share = Split.TEXT_SHARE
@@ -113,6 +116,7 @@ end
 function Layout:setScreen(screen_w, screen_h)
     local same = screen_w == self.screen_w and screen_h == self.screen_h
     self.screen_w, self.screen_h = screen_w, screen_h
+    self.tile = same and self.tile or nil
     if self.split then
         -- The floating window goes back to the default place on a turned screen.
         self.floating = same and self.floating or nil
@@ -222,36 +226,6 @@ function Layout:resize(steps)
     return true
 end
 
--- Minimized -------------------------------------------------------------------------------------
---
--- The window floating over the page can be taken down to a small button in the bottom right corner
--- of the screen, out of the way of the text, which brings it back where it was and as big.
-
--- Minimizes the open floating window. True when it changed.
-function Layout:minimize()
-    if not self.open or self.split or self.minimized then
-        return false
-    end
-    self.drag = nil
-    self.minimized = true
-    return true
-end
-
--- Brings the minimized window back. True when it was minimized.
-function Layout:restore()
-    if not self.minimized then
-        return false
-    end
-    self.drag = nil
-    self.minimized = false
-    return true
-end
-
--- "minimized" while the window is the small button in the corner, else "normal".
-function Layout:mode()
-    return self.minimized and "minimized" or "normal"
-end
-
 -- Split ----------------------------------------------------------------------------------------
 
 function Layout:isSplit()
@@ -319,6 +293,56 @@ function Layout:setEdges(top, bottom)
     return true
 end
 
+-- Minimized -------------------------------------------------------------------------------------
+--
+-- The window floating over the page can be taken down to a small tile in the bottom right corner
+-- of the screen, out of the way of the text: a tap on it brings the window back where it was and as
+-- big, and a drag takes it somewhere else, where it stays, minimized again too, until the screen
+-- turns.
+
+-- Minimizes the open floating window. True when it changed.
+function Layout:minimize()
+    if not self.open or self.split or self.minimized then
+        return false
+    end
+    self.drag = nil
+    self.minimized = true
+    return true
+end
+
+-- Brings the minimized window back. True when it was minimized.
+function Layout:restore()
+    if not self.minimized then
+        return false
+    end
+    self.drag = nil
+    self.minimized = false
+    return true
+end
+
+-- Gives the layout the height of the reader's status bar at the bottom of the screen, in pixels,
+-- 0 when it does not show: the minimized window keeps above it. True when the window moved for it.
+function Layout:setFooter(height)
+    height = edge_pixels(height) or 0
+    if height == self.footer then
+        return false
+    end
+    local before = self.minimized and self:rects().window
+    self.footer = height
+    return before and not Rect.same(before, self:rects().window) or false
+end
+
+-- How far from the bottom edge of the screen the minimized window keeps: the most of the reader's
+-- status bar and the pixels kept free at the bottom edge for the bar of another plugin.
+local function bottom_bar(self)
+    return math.max(self.footer, self.free_edges.bottom)
+end
+
+-- "minimized" while the window is the small button in the corner, else "normal".
+function Layout:mode()
+    return self.minimized and "minimized" or "normal"
+end
+
 -- Chips -------------------------------------------------------------------------------------------
 --
 -- On a fork, the continuations of the position shown show as chips to tap: split, in rows between
@@ -361,8 +385,8 @@ end
 -- The state of the layout the rects depend on: fork, the least width of each chip of the position
 -- shown and the number of the current one, and free_edges are replaced, never changed, when they
 -- change.
-local SHAPE = { "screen_w", "screen_h", "split", "minimized", "text_first", "text_share", "row",
-    "drawer", "square", "x", "y", "fork", "free_edges" }
+local SHAPE = { "screen_w", "screen_h", "split", "minimized", "tile", "footer", "text_first",
+    "text_share", "row", "drawer", "square", "x", "y", "fork", "free_edges" }
 
 -- Whether what was kept was kept for the state the layout is in.
 local function still_holds(self, keep)
@@ -627,10 +651,20 @@ local function floating_rects(self)
     return rects
 end
 
--- The rects of the minimized window: the button in the corner is the whole of it.
+-- The tile of the window minimized with its top left corner at x, y, or at the nearest place
+-- that keeps it on the screen, over the bars at its bottom.
+local function fitted_tile(self, x, y)
+    local side = self.px.minimized
+    return Floating.fitted(x, y, side, side, self.screen_w, self.screen_h - bottom_bar(self),
+        self.px.margin)
+end
+
+-- The rects of the minimized window: the tile is the whole of it, where it was dragged to, or in
+-- the corner.
 local function minimized_rects(self)
-    local button = Floating.minimized(self.screen_w, self.screen_h, self.px)
-    return { window = button, inner = button, buttons = button }
+    local tile = self.tile and fitted_tile(self, self.tile.x, self.tile.y)
+        or Floating.minimized(self.screen_w, self.screen_h, self.px, bottom_bar(self))
+    return { window = tile, inner = tile, buttons = tile }
 end
 
 local function shape_rects(self)
@@ -891,7 +925,7 @@ end
 
 -- Drags. A drag runs from the finger down to the finger up and is the window's when it starts on
 -- the window, wherever the finger goes after. Only a drag that starts on the move button moves the
--- window, and one that starts on the divider of the split screen moves the divider; one that
+-- window, or, minimized, on its tile, and one that starts on the divider of the split screen moves the divider; one that
 -- starts on the eye hides the window until the finger is lifted; from anywhere else it does
 -- nothing, and from the board above all, which is for playing.
 
@@ -908,9 +942,9 @@ function Layout:startDrag(x, y, flipped, locked)
         self.drag = nil
         return false
     end
-    local moves = not locked and hit.button == Rows.MOVE
-    self.drag = { x = x, y = y, moves = moves, divides = not locked and hit.zone == "divider",
-        hides = hit.button == Rows.PEEK }
+    local moves = not locked and (hit.button == Rows.MOVE or hit.button == Rows.RESTORE)
+    self.drag = { x = x, y = y, moves = moves, button = hit.button,
+        divides = not locked and hit.zone == "divider", hides = hit.button == Rows.PEEK }
     return true
 end
 
@@ -935,10 +969,11 @@ function Layout:isHidden()
     return drag_is(self, "hides")
 end
 
--- The id of the button held down to drag the window, so that it can be marked while the finger is
--- on it; nil when no drag that moves the window is going on.
+-- The id of the button held down to drag the window, the move button or the tile of the window
+-- minimized, so that it can be marked while the finger is on it; nil when no drag that moves the
+-- window is going on.
 function Layout:pressedButton()
-    return drag_is(self, "moves") and Rows.MOVE or nil
+    return drag_is(self, "moves") and self.drag.button or nil
 end
 
 -- Where the window would be if the finger, now at x, y, were lifted: a window rect, kept on the
@@ -948,20 +983,31 @@ function Layout:dragRect(x, y)
         return nil
     end
     local d = self.drag
-    return self:fittedRect(self.x + x - d.x, self.y + y - d.y)
+    local from = self:rects().window
+    local to_x, to_y = from.x + x - d.x, from.y + y - d.y
+    return self.minimized and fitted_tile(self, to_x, to_y) or self:fittedRect(to_x, to_y)
 end
 
--- Ends the drag with the finger lifted at x, y, and leaves the window, or the divider, there. True
--- when it moved; else false, and true after it when the window was held by the move button and let
--- go where it was: the reader may not know that the button is dragged.
+-- Ends the drag with the finger lifted at x, y, and leaves the window, its tile while minimized,
+-- or the divider, there. True when it moved; else false, and true after it when the window was
+-- held by the move button and let go where it was: the reader may not know that the button is
+-- dragged. The tile let go with the finger still on it is a tap, held or not and however the
+-- finger shook: it brings the window back, and the window changed (true).
 function Layout:endDrag(x, y)
     local d = self.drag
     local target = self:dragRect(x, y)
+    local from = self:rects().window
     self.drag = nil
     if d and d.divides then
         return self:moveDivider(Split.travel(self.screen_w, self.screen_h, d.x, d.y, x, y))
-    elseif not target or (target.x == self.x and target.y == self.y) then
+    elseif target and self.minimized and Rect.hasPoint(from, x, y) then
+        return self:restore()
+    elseif not target or (target.x == from.x and target.y == from.y) then
         return false, target ~= nil
+    elseif self.minimized then
+        -- A new table, never changed after, so that the kept rects see the change (see kept).
+        self.tile = { x = target.x, y = target.y }
+        return true
     end
     self:moveTo(target.x, target.y)
     return true

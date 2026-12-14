@@ -6,7 +6,7 @@ local eq, test = Helper.eq, Helper.test
 
 -- Pixels of a small screen, 300 by 400, round numbers to follow the sums.
 local PX = { row = 40, button = 40, border = 2, margin = 10, min_square = 20, gutter = 10,
-    notation = 20, spacing = 5 }
+    notation = 20, spacing = 5, minimized = 44 }
 local W, H = 300, 400
 
 test("the biggest square leaves room for the margins, the border, the strips and the rows",
@@ -82,9 +82,10 @@ test("buttons go from the left in order and from the right, narrower when they d
         eq(Floating.placeButtons(rect, { "a" }, {}, 40)[1].rect, { x = 0, y = 10, w = 40, h = 30 })
     end)
 
-test("minimized, the window is a button as high as a row and its frame, in the bottom right"
-    .. " corner, off the edges by the margin (issue #2)", function()
-        -- 40 + 2 * 2 = 44 a side; 300 - 10 - 44 = 246, 400 - 10 - 44 = 346.
+test("minimized, the window is a tile in the bottom right corner, off the edges by the margin,"
+    .. " and over a bar at the bottom (issue #2)", function()
+        -- 300 - 10 - 44 = 246, 400 - 10 - 44 = 346.
         eq(Floating.minimized(W, H, PX), { x = 246, y = 346, w = 44, h = 44 })
+        eq(Floating.minimized(W, H, PX, 20), { x = 246, y = 326, w = 44, h = 44 })
         eq(Floating.minimized(30, 30, PX), { x = 0, y = 0, w = 44, h = 44 })
     end)

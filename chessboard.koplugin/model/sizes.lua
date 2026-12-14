@@ -26,7 +26,9 @@ local Sizes = {
                       -- comfortable one (7 mm)
     chip = 39,      -- height of a row of the chips of a fork, split, as high as a button (E01)
     chip_pad = 8,   -- the least room on each side of the text of a chip, its card's gap included
-    lift = 6,       -- frame of the window while it is held by its move button
+    lift = 6,
+    minimized = 54, -- side of the tile the window is minimized to, bigger than a button so that
+                    -- it is easy to hit and to drag (issue #2)       -- frame of the window while it is held by its move button
 }
 
 return Sizes
