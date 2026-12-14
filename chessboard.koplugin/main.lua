@@ -120,7 +120,8 @@ function ChessBoard:addToMainMenu(menu_items)
 end
 
 function ChessBoard:onReaderReady()
-    self.window = Window.new(self.view, self.layout, self.session, ReaderArea.new(self.ui))
+    self.window = Window.new(self.view, self.layout, self.session, ReaderArea.new(self.ui),
+        function() self:onSaveSettings() end)
     self.view:registerViewModule("chessboard", self)
     local zones = { touch_zone("tap", TAP_OVERRIDES, function(ges) return self:onTap(ges) end) }
     for ges, overrides in pairs(DRAG_OVERRIDES) do

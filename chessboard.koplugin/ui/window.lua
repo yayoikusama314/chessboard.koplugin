@@ -13,6 +13,8 @@ local QRMessage = require("ui/widget/qrmessage")
 local Rect = require("model/rect")
 local Rows = require("model/rows")
 local Session = require("model/session")
+local Settings = require("model/settings")
+local SettingsScreen = require("ui/settings")
 local Strip = require("ui/notation")
 local Theme = require("ui/theme")
 local UIManager = require("ui/uimanager")
@@ -24,9 +26,11 @@ local Window = {}
 Window.__index = Window
 
 -- view: the ReaderView; layout and session: the models it shows; area: the ReaderArea that gives
--- the book its part of the screen while split.
-function Window.new(view, layout, session, area)
-    return setmetatable({ view = view, layout = layout, session = session, area = area }, Window)
+-- the book its part of the screen while split; save_preferences: writes the choices kept across
+-- books, at once.
+function Window.new(view, layout, session, area, save_preferences)
+    return setmetatable({ view = view, layout = layout, session = session, area = area,
+        save_preferences = save_preferences }, Window)
 end
 
 -- Gives the book the part of the screen the layout leaves it: all of it, unless split and open.
@@ -187,6 +191,24 @@ local function reset(self)
     ask_before(self, I18n.template(resetting.text, resetting.count), "reset", start_over)
 end
 
+-- Takes up the settings saved: the margins at the edges of the screen, the window repainted and the
+-- book given its part again; they are written at once.
+local function use_settings(self, values)
+    reshape(self, true, self.layout.setEdges, values[Settings.TOP_EDGE],
+        values[Settings.BOTTOM_EDGE])
+    self:fitReader()
+    self.save_preferences()
+end
+
+-- Shows the settings screen with the settings as they are.
+local function show_settings(self)
+    local top, bottom = self.layout:edges()
+    UIManager:show(SettingsScreen:new{
+        settings = Settings.new(Screen:getWidth(), Screen:getHeight(), top, bottom),
+        on_save = function(values) self:guard("settings", use_settings, self, values) end,
+    })
+end
+
 local ACTIONS = {
     close = function(self) self:setOpen(false) end,
     flip = function(self)
@@ -207,6 +229,7 @@ local ACTIONS = {
     open_drawer = function(self) set_drawer(self, true) end,
     close_drawer = function(self) set_drawer(self, false) end,
     qr = show_qr,
+    settings = show_settings,
     dark = function(self) repaint_if(self, self.session:toggleDark()) end,
     clear = function(self) repaint_if(self, self.session:clearBoard()) end,
     color = function(self) repaint_if(self, self.session:toggleColor()) end,

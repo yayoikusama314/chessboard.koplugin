@@ -146,6 +146,16 @@ Theme.LABEL = {
     rank_corner = "top_left",
 }
 
+-- The settings screen (ui/settings.lua): its width as a share of the short side of the screen,
+-- and, in design pixels, the width of the - and + buttons, of the value between them, and the gap
+-- between a label and its buttons and between the rows.
+Theme.SETTINGS = {
+    width_share = 0.9,
+    step_width = 60,
+    value_width = 110,
+    gap = 10,
+}
+
 -- The colors of the sides, which do not change with the look of the window: the color button of
 -- the editor shows them.
 Theme.SIDE = {

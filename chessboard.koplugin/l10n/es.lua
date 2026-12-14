@@ -12,6 +12,13 @@ return {
     ["Drag the cross of arrows to move the window."] =
         "Arrastra la cruz de flechas para mover la ventana.",
     ["Got it"] = "Entendido",
+    ["Settings"] = "Ajustes",
+    ["Top margin (split screen)"] = "Margen superior (pantalla dividida)",
+    ["Bottom margin (split screen)"] = "Margen inferior (pantalla dividida)",
+    ["Default values"] = "Valores por defecto",
+    ["Save"] = "Guardar",
+    ["OK"] = "Aceptar",
+    ["Write a whole number from %1 to %2."] = "Escribe un número entero de %1 a %2.",
     ["Play on the board"] = "Jugar en el tablero",
     ["Start over? The game's %1 move is deleted."] =
         "¿Empezar de nuevo? Se borra %1 jugada de la partida.",
