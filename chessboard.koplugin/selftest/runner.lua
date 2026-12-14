@@ -242,6 +242,7 @@ local SCENARIOS = {
     line = require("selftest/line"),
     h16 = require("selftest/h16"),
     h17 = require("selftest/h17"),
+    minimize = require("selftest/minimize"),
     h18 = require("selftest/h18"),
     h19 = require("selftest/h19"),
     e01 = require("selftest/e01"),

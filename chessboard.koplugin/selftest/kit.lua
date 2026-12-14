@@ -12,7 +12,7 @@ local new_steps = Helpers.newSteps
 -- main row gets, at the width it has with room and as big buttons, with move held down and forward
 -- disabled. It paints straight on the screen, for a screenshot to judge the style by; it checks
 -- nothing.
-local KIT_ROW = { "peek", "move", "undo", "edit", "more", "fork", "backward", "forward" }
+local KIT_ROW = { "peek", "move", "undo", "minimize", "more", "fork", "backward", "forward" }
 local KIT_LOOKS = { move = { down = true }, forward = { dim = true } }
 local KIT_SIZES = { { w = 27, h = 39 }, { w = 39, h = 39 }, { w = 54, h = 54 } }
 -- The main row with buttons of a size in design pixels, its top left corner at x, y, framed as in

@@ -107,6 +107,18 @@ local function resize(self, steps)
     reshape(self, steps > 0, self.layout.resize, steps)
 end
 
+-- Takes the window down to the button in the corner, dropping a promotion waiting for its piece;
+-- the page shows again where it was, with no flash, as when it closes.
+local function minimize(self)
+    self.session:interrupt()
+    reshape(self, false, self.layout.minimize)
+end
+
+-- Brings the window back from the corner, over the page, with a flash as when it opens.
+local function restore(self)
+    reshape(self, true, self.layout.restore)
+end
+
 -- Splits the screen between the book and the board, or takes the window back over the page.
 local function split(self, on)
     self.session:discardEdit()
@@ -214,6 +226,8 @@ end
 
 local ACTIONS = {
     close = function(self) self:setOpen(false) end,
+    minimize = minimize,
+    restore = restore,
     flip = function(self)
         self.session:flip()
         self:refresh(self.layout:dirtyRect())
@@ -467,10 +481,14 @@ local function icon_name(id, axis, dark)
     return (id == "swap" and axis == "x") and "swap-x" or id
 end
 
+-- The buttons that show a piece instead of an icon, besides the editor's: the window minimized is
+-- a knight, so that it reads as the chess board.
+local PIECE_ICONS = { [Rows.RESTORE] = "N" }
+
 -- The icon of a button, in ink; in the edit row, the pieces show in the color they are put in.
 -- axis: the one the screen is split along. view is the session view.
 local function paint_icon(bb, id, face, side, view, ink, axis)
-    local piece = view.tool_pieces[id]
+    local piece = view.tool_pieces[id] or PIECE_ICONS[id]
     if id == "color" then
         paint_color(bb, face, side, view.edit.color, ink)
     elseif piece then
@@ -642,7 +660,10 @@ function Window:paintTo(bb)
     for _, button in ipairs(self.layout:buttons()) do
         paint_button(bb, button, self.layout, view, sides)
     end
-    Board.paint(bb, self.layout, view)
+    -- Minimized, the window is only its button.
+    if rects.board then
+        Board.paint(bb, self.layout, view)
+    end
     if pressed then
         paint_lift(bb, rects)
     end
