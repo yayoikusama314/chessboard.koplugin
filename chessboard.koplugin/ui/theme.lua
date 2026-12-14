@@ -41,11 +41,13 @@ Theme.GRAY.row = Theme.GRAY.surface
 -- buttons, the pieces of the editor, always White's (the color button alone shows the color
 -- chosen): the ground of the rows, in either look, so that they show on no box. The icon
 -- of a button that would do nothing is lightened by the share disabled; those of the tools of the
--- editor not chosen by unchosen, so that the chosen one stands out.
+-- editor not chosen by unchosen, so that the chosen one stands out. The icons of the main row of
+-- the floating window take the share main_icon, a little bigger, as they are used the most.
 Theme.BUTTON = {
     gap = 2,
     round = 0.22,
     icon = 0.66,
+    main_icon = 0.74,
     stroke = 2,
     ground = Theme.GRAY.surface,
     tray = Theme.GRAY.surface,

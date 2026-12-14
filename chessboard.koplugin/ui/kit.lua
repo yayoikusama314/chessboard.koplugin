@@ -81,12 +81,13 @@ function Kit.card(cell)
     return { x = x, y = y, w = side, h = side }
 end
 
--- The side of the icon of a button: its share of the card, or, bare, as high as the button.
-function Kit.iconSide(cell, bare)
+-- The side of the icon of a button: its share of the card (share, or Theme.BUTTON.icon), or, bare,
+-- as high as the button.
+function Kit.iconSide(cell, bare, share)
     if bare then
         return math.min(cell.h, cell.w - 2 * Theme.px(Theme.BUTTON.gap))
     end
-    return math.floor(Kit.card(cell).w * Theme.BUTTON.icon + 0.5)
+    return math.floor(Kit.card(cell).w * (share or Theme.BUTTON.icon) + 0.5)
 end
 
 -- A button in the cell its row gives it: a card on the ground of the row, with its content painted
