@@ -12,16 +12,27 @@ local tap_buttons = Helpers.tapButtons
 -- back.
 local chosen_preferences -- what the reader opened first chose; nil until then
 
--- Whether two flat tables have the same fields, with both written out.
-local function same_fields(a, b)
-    local same = true
+-- Whether two values are the same, tables field by field, those in them too.
+local function same_value(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then
+        return a == b
+    end
     for key in pairs(a) do
-        same = same and a[key] == b[key]
+        if not same_value(a[key], b[key]) then
+            return false
+        end
     end
     for key in pairs(b) do
-        same = same and a[key] ~= nil
+        if a[key] == nil then
+            return false
+        end
     end
-    return same, dump(a) .. " / " .. dump(b)
+    return true
+end
+
+-- Whether two tables have the same fields, with both written out.
+local function same_fields(a, b)
+    return same_value(a, b), dump(a) .. " / " .. dump(b)
 end
 
 local function prefs(t, plugin)
