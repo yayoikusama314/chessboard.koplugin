@@ -468,13 +468,15 @@ function Window:drop(pos)
     local before = self.layout:rects()
     local hidden = self.layout:isHidden()
     local dividing = self.layout:isDividing()
-    local moved, still = self.layout:endDrag(pos.x, pos.y)
+    local moved, still, hint = self.layout:endDrag(pos.x, pos.y)
     if moved or hidden then
         self:refresh(self.layout:dirtyRect(before), true)
         self:fitReader()
     elseif still then
         self:refresh(self.layout:dirtyRect())
-        hint_move()
+        if hint then
+            hint_move()
+        end
     elseif dividing then
         self:repaintDivider()
     end

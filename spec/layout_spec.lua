@@ -442,17 +442,17 @@ test("H04 C1: a drag that starts on a square is the window's but does not move i
     end
 end)
 
-test("the move button let go where it was says so, a drag that moved the window does not",
-    function()
+test("the move button let go where it was says so and asks for the hint, a drag that moved the"
+    .. " window does not", function()
         local layout = new(632, 840)
         local x, y = row_point(layout)
         layout:startDrag(x, y, false)
-        eq({ layout:endDrag(x, y) }, { false, true })
+        eq({ layout:endDrag(x, y) }, { false, true, true })
         layout:startDrag(x, y, false)
         eq({ layout:endDrag(x - 40, y - 300) }, { true })
         local bx, by = center(layout:buttonRect("undo"))
         layout:startDrag(bx, by, false)
-        eq({ layout:endDrag(bx, by) }, { false, false })
+        eq({ layout:endDrag(bx, by) }, { false, false, false })
     end)
 
 test("H08 C4: a locked drag from the move button is the window's but does not move it",
@@ -966,13 +966,14 @@ test("the minimized tile let go with the finger on it, held or not, is a tap: th
         eq(layout:mode(), "normal")
     end)
 
-test("the tile dragged against the edge it rests on stays minimized", function()
-    local layout = minimized()
-    local from = layout:rects().window
-    eq({ drag_tile(layout, 300, 300) }, { false, true })
-    eq(layout:mode(), "minimized")
-    eq(layout:rects().window, from)
-end)
+test("the tile dragged against the edge it rests on stays minimized, its mark gone and no hint",
+    function()
+        local layout = minimized()
+        local from = layout:rects().window
+        eq({ drag_tile(layout, 300, 300) }, { false, true, false })
+        eq(layout:mode(), "minimized")
+        eq(layout:rects().window, from)
+    end)
 
 test("the dragged tile stays on the screen and over the bars at its bottom", function()
     local layout = minimized()

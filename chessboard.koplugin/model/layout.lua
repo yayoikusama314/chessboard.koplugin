@@ -989,10 +989,11 @@ function Layout:dragRect(x, y)
 end
 
 -- Ends the drag with the finger lifted at x, y, and leaves the window, its tile while minimized,
--- or the divider, there. True when it moved; else false, and true after it when the window was
--- held by the move button and let go where it was: the reader may not know that the button is
--- dragged. The tile let go with the finger still on it is a tap, held or not and however the
--- finger shook: it brings the window back, and the window changed (true).
+-- or the divider, there. True when it moved; else false, then true when what was held to move it
+-- is let go where it was, so that its mark goes, and true after that for the move button, whose
+-- hint tells how it is dragged: the reader may not know. The tile let go with the finger still on
+-- it is a tap, held or not and however the finger shook: it brings the window back, and the
+-- window changed (true); dragged against the edge it rests on, it stays, with no hint.
 function Layout:endDrag(x, y)
     local d = self.drag
     local target = self:dragRect(x, y)
@@ -1003,7 +1004,7 @@ function Layout:endDrag(x, y)
     elseif target and self.minimized and Rect.hasPoint(from, x, y) then
         return self:restore()
     elseif not target or (target.x == from.x and target.y == from.y) then
-        return false, target ~= nil
+        return false, target ~= nil, target ~= nil and d.button == Rows.MOVE
     elseif self.minimized then
         -- A new table, never changed after, so that the kept rects see the change (see kept).
         self.tile = { x = target.x, y = target.y }

@@ -11,6 +11,7 @@ local reading_position = Helpers.readingPosition
 local same_rect = Helpers.sameRect
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
+local top_widget = Helpers.topWidget
 
 -- How far the tile is dragged, up and to the left.
 local DRAG_X, DRAG_Y = -250, -300
@@ -62,6 +63,13 @@ local function minimize(t, plugin)
     step(function()
         t:check("a tap where the window was turns the page",
             reading_position(plugin.ui) ~= t.place, t.place)
+        local from = center(t.corner)
+        t:drag(from, offset(from, -DRAG_X, -DRAG_Y), "pan_release")
+    end)
+    step(function()
+        t:check("dragged against its corner, the tile stays, with no hint on moving the window",
+            layout:mode() == "minimized" and same_rect(layout:rects().window, t.corner)
+            and top_widget() == plugin.ui)
         local from = center(t.corner)
         t:drag(from, offset(from, DRAG_X, DRAG_Y), "pan_release")
     end)
