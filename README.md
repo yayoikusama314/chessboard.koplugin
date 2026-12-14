@@ -41,7 +41,7 @@ With a book open, the board opens and closes from the reader menu, under Tools â
 - **Play**: tap a piece, then the target square.
 - **Walk the line**: the arrows go back and forward one move; held down, they go to the start and the end.
 - **Variations**: go back and play a different move to start a variation; the moves played before stay. Reaching a fork, its moves show as chips: tap one to follow it. The fork button, left of the arrows, goes back to the last fork. The scissors, under the three dots, delete the variation you are in, after asking.
-- **More buttons**: the three dots show the buttons used less often: flip, size, start over, delete variation, split screen, QR code, dark mode and close. Back shows the main row again.
+- **More buttons**: the three dots show the buttons used less often: flip, size, start over, delete variation, split screen, QR code, dark mode, settings and close. Back shows the main row again.
 - **Move and resize**: drag the move button, the cross of arrows, to take the window somewhere else; while the finger is on it, the window frame thickens. The size button, under the three dots, makes it smaller or bigger.
 - **Undo**: the curved arrow, right of the move button, takes back the last move of the line, one at a time.
 - **Flip**: the arrows button, under the three dots, turns the board around.
@@ -52,7 +52,8 @@ With a book open, the board opens and closes from the reader menu, under Tools â
 - **Start over**: the trash can, under the three dots, goes back to the start position, after asking if there are moves.
 - **Dark mode**: the moon, under the three dots, draws the window in dark grays; the sun draws it light again.
 - **Split the screen**: the split button, under the three dots, puts the book on one half of the screen and the board on the other: the book above in portrait, on the left in landscape. Drag the line between them to move it. In the split screen the buttons are big, in a grid beside the board; those that do not fit wait behind three dots, and the swap button puts the book and the board the other way round, and the window button takes the board back over the page. Above the buttons, the tree of moves takes every line that fits. A PDF or DjVu page is shown whole in its half, and with its own zoom again when the board floats.
-- **Remembered**: split or floating, where the line between book and board is, the size of the window, and dark or light are kept for every book, also after KOReader restarts. Each book still opens with the board closed.
+- **Settings**: the gear, under the three dots (in the split screen, in the drawer behind them), opens the settings. The top and bottom margins leave room, in the split screen, between the board and the edge of the screen it touches, for a status bar another plugin draws there, such as Bookends. Set each in pixels with - and + (hold for bigger steps), or tap the number to type it; Save applies and keeps them, Default values sets them back to 0.
+- **Remembered**: split or floating, where the line between book and board is, the size of the window, dark or light, and the margins are kept for every book, also after KOReader restarts. Each book still opens with the board closed.
 
 ## Like it?
 
