@@ -16,6 +16,7 @@ This is the most important rule. Everything else is subordinate to it.
 
 ## How to work
 
+- **Open issues and pull requests first.** Before working on a story, list the open issues and pull requests on GitHub (`gh issue list`, `gh pr list`) and tell the maintainer about any, so a report from a user is never missed.
 - **One story per session.** Don't get ahead on other stories or add features nobody asked for.
 - **Pure logic and its tests first, drawing after.**
 - **Clean code, no repetition.** If a piece of code shows up twice, pull it out into a small function whose name says what it does. This also applies to the tests and to `selftest/`. Before each commit, reread what you wrote looking for repetition.
