@@ -43,7 +43,7 @@ With a book open, the board opens and closes from the reader menu, under Tools â
 - **Variations**: go back and play a different move to start a variation; the moves played before stay. Reaching a fork, its moves show as chips: tap one to follow it. The fork button, left of the arrows, goes back to the last fork. The scissors, under the three dots, delete the variation you are in, after asking.
 - **More buttons**: the three dots show the buttons used less often, in two rows: edit, start over, delete variation, QR code, dark mode and settings above; flip, size and split screen below, next to back, with close on the right. Back shows the main row again.
 - **Move and resize**: drag the move button, the cross of arrows, to take the window somewhere else; while the finger is on it, the window frame thickens. The size button, under the three dots, makes it smaller or bigger.
-- **Undo**: the curved arrow, right of the move button, takes back the last move of the line, one at a time.
+- **Undo**: the curved arrow, left of the fork button, takes back the last move of the line, one at a time.
 - **Flip**: the arrows button, under the three dots, turns the board around.
 - **Minimize**: the arrow pointing down to the right, before the three dots, leaves only a small knight in the bottom right corner of the screen, above the status bar, so you can read the page without the board in the way. Drag the knight anywhere else if it covers something; tap it to bring the board back where it was.
 - **Peek**: hold the eye, first in the row, to hide the window and read what is under it; it comes back when you lift the finger.

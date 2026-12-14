@@ -96,8 +96,9 @@ end)
 
 -- The buttons of the main row, from left to right.
 -- E01 put the fork button in the place of close, which went to the more row; issue #2 put
--- minimize in the place of edit, which went to the more row too.
-local MAIN_ROW = { "peek", "move", "undo", "minimize", "more", "fork", "backward", "forward" }
+-- minimize in the place of edit, which went to the more row too, and undo went to the right, by
+-- the fork button.
+local MAIN_ROW = { "peek", "move", "minimize", "more", "undo", "fork", "backward", "forward" }
 
 -- The buttons of the row shown that lie in an area.
 local function buttons_in(layout, area)
@@ -135,8 +136,8 @@ local function assert_buttons_fit(layout, scale)
     eq(count, #layout:buttons())
 end
 
-test("C2, E01 C6: eye, move, undo, minimize and more from the left; fork, backward and forward at"
-    .. " the right", function()
+test("C2, E01 C6: eye, move, minimize and more from the left; undo, fork, backward and forward"
+    .. " at the right", function()
         local layout = new(632, 840)
         local row = layout:rects().buttons
         assert_buttons_fit(layout, SCALE)
@@ -319,7 +320,7 @@ test("H04 C1: the move button comes after the eye, on the same grid as the other
     for _, size in ipairs(SCREENS) do
         local layout = new(size[1], size[2])
         local eye = layout:buttonRect("peek")
-        local move, after = layout:buttonRect("move"), layout:buttonRect("undo")
+        local move, after = layout:buttonRect("move"), layout:buttonRect("minimize")
         eq(move, { x = eye.x + eye.w, y = after.y, w = after.w, h = after.h })
         eq(after.x, move.x + move.w)
         eq(layout:hit(center(move)), { zone = "button", button = "move" })

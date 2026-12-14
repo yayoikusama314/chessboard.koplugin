@@ -30,8 +30,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
-    main = { left = { Rows.PEEK, Rows.MOVE, "undo", Rows.MINIMIZE, "more" },
-        right = { "forward", "backward", "fork" } },
+    main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
+        right = { "forward", "backward", "fork", "undo" } },
     more = { above = { "edit", "reset", "cut", "qr", "dark", "settings" },
         left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
