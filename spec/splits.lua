@@ -23,7 +23,8 @@ end
 -- Puts the divider where the board is at its biggest ("biggest") or its smallest ("smallest");
 -- else it stays where it is first.
 function Splits.placeDivider(layout, where)
-    local least, most = Split.textLimits(layout.screen_w, layout.screen_h, layout.px)
+    local least, most = Split.textLimits(layout.screen_w, layout.screen_h, layout.px,
+        layout:splitEdges())
     local texts = { biggest = least, smallest = most }
     if texts[where] then
         layout:setTextLength(texts[where])
@@ -44,7 +45,8 @@ function Splits.sweep(check, prepare)
             if not text_first then
                 layout:swapSplit()
             end
-            local least, most = Split.textLimits(size[1], size[2], layout.px)
+            local least, most = Split.textLimits(size[1], size[2], layout.px,
+                layout:splitEdges())
             for text = least, most do
                 layout:setTextLength(text)
                 check(layout, string.format("%dx%d, book %s, text %d: ", size[1], size[2],

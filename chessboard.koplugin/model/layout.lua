@@ -51,6 +51,9 @@ end
 -- split_least (the least side of a button while split), chip (the
 -- height of a row of the chips of a fork while split) and chip_pad (the least room on each side of
 -- the text of a chip).
+-- The pixels of the screen kept free at its top and its bottom edge while split: none.
+local NO_EDGES = { top = 0, bottom = 0 }
+
 function Layout.new(args)
     local self = setmetatable({}, Layout)
     local scale = args.scale
@@ -83,6 +86,7 @@ function Layout.new(args)
     self.drawer = false
     self.text_first = true
     self.text_share = Split.TEXT_SHARE
+    self.free_edges = NO_EDGES
     self:setScreen(args.screen_w, args.screen_h)
     return self
 end
@@ -225,9 +229,46 @@ function Layout:splitAxis()
     return Split.axis(self.screen_w, self.screen_h)
 end
 
+-- What the board's part keeps free at the edges of the screen while split (see Split.edges).
+function Layout:splitEdges()
+    local free = self.free_edges
+    return Split.edges(self:splitAxis(), free.top, free.bottom, self.text_first)
+end
+
 -- The room the book takes along the split.
 function Layout:textLength()
-    return Split.textLength(self.screen_w, self.screen_h, self.px, self.text_share)
+    return Split.textLength(self.screen_w, self.screen_h, self.px, self.text_share,
+        self:splitEdges())
+end
+
+-- The pixels of the screen kept free at its top and its bottom edge while split, where the board
+-- touches them, for what another plugin paints there.
+function Layout:edges()
+    return self.free_edges.top, self.free_edges.bottom
+end
+
+-- A number of pixels to keep free at an edge: a whole number, 0 or more; nil when it is not one.
+local function edge_pixels(value)
+    if type(value) == "number" and value >= 0 and value == math.floor(value) then
+        return value
+    end
+end
+
+-- Keeps free top and bottom pixels at the top and the bottom edges of the screen while split
+-- (see Layout:edges), whole numbers, 0 or more. The book keeps its share of the screen left.
+-- True when they changed.
+function Layout:setEdges(top, bottom)
+    top, bottom = edge_pixels(top), edge_pixels(bottom)
+    assert(top and bottom, "edges are whole numbers of pixels, 0 or more")
+    if top == self.free_edges.top and bottom == self.free_edges.bottom then
+        return false
+    end
+    -- A new table, never changed after, so that the kept rects see the change (see kept).
+    self.free_edges = { top = top, bottom = bottom }
+    if self.split then
+        self:fitSplit()
+    end
+    return true
 end
 
 -- Chips -------------------------------------------------------------------------------------------
@@ -270,9 +311,10 @@ end
 -- depend on changes: those who ask for them must not change them.
 
 -- The state of the layout the rects depend on: fork, the least width of each chip of the position
--- shown and the number of the current one, is replaced, never changed, when they change.
+-- shown and the number of the current one, and free_edges are replaced, never changed, when they
+-- change.
 local SHAPE = { "screen_w", "screen_h", "split", "text_first", "text_share", "row", "drawer",
-    "square", "x", "y", "fork" }
+    "square", "x", "y", "fork", "free_edges" }
 
 -- Whether what was kept was kept for the state the layout is in.
 local function still_holds(self, keep)
@@ -307,7 +349,7 @@ function Layout:splitRects()
         keep.split = Split.rects{ screen_w = self.screen_w, screen_h = self.screen_h,
             px = self.px, text_first = self.text_first, text = self:textLength(),
             count = #row.ids, navigation = #row.navigation, all = row.all, drawer = self.drawer,
-            chips = self.fork.needs, current = self.fork.current }
+            chips = self.fork.needs, current = self.fork.current, edges = self:splitEdges() }
     end
     return keep.split
 end
@@ -350,6 +392,8 @@ function Layout:swapSplit()
         return false
     end
     self.text_first = not self.text_first
+    -- The board's part touches the other edge of the screen now, which may keep another room.
+    self:fitSplit()
     return true
 end
 
@@ -357,8 +401,9 @@ end
 -- drawer of the buttons is closed.
 function Layout:setTextLength(text)
     local before = self:textLength()
-    local fitted = Split.fitText(self.screen_w, self.screen_h, self.px, text)
-    self.text_share = Split.shareOf(self.screen_w, self.screen_h, fitted)
+    local edges = self:splitEdges()
+    local fitted = Split.fitText(self.screen_w, self.screen_h, self.px, text, edges)
+    self.text_share = Split.shareOf(self.screen_w, self.screen_h, fitted, edges)
     self:fitSplit()
     local moved = self:textLength() ~= before
     self.drawer = self.drawer and not moved
@@ -397,8 +442,9 @@ local function floating_square(self)
 end
 
 -- The choices of the window kept across books: split or floating, the book first or second and its
--- share of the screen while split, and the side of a square of the floating window as a share of
--- the short side of the screen, so that it fits a turned or another screen too.
+-- share of the screen while split, the side of a square of the floating window as a share of
+-- the short side of the screen, so that it fits a turned or another screen too, and the pixels
+-- kept free at the edges of the screen while split (see Layout:edges).
 function Layout:preferences()
     local square = floating_square(self)
     return {
@@ -406,7 +452,18 @@ function Layout:preferences()
         text_first = self.text_first,
         text_share = self.text_share,
         square_share = square and square / math.min(self.screen_w, self.screen_h),
+        edges = { top = self.free_edges.top, bottom = self.free_edges.bottom },
     }
+end
+
+-- Takes up the edges of Layout:preferences, when both are understood.
+local function use_edges(self, edges)
+    if type(edges) == "table" then
+        local top, bottom = edge_pixels(edges.top), edge_pixels(edges.bottom)
+        if top and bottom then
+            self:setEdges(top, bottom)
+        end
+    end
 end
 
 -- Takes up the choices of Layout:preferences, on a new layout; what is missing or not understood
@@ -421,10 +478,12 @@ function Layout:usePreferences(prefs)
     if type(prefs.text_first) == "boolean" then
         self.text_first = prefs.text_first
     end
+    use_edges(self, prefs.edges)
     local text_share = share(prefs.text_share)
     if text_share then
-        local w, h = self.screen_w, self.screen_h
-        self.text_share = Split.shareOf(w, h, Split.textLength(w, h, self.px, text_share))
+        local w, h, edges = self.screen_w, self.screen_h, self:splitEdges()
+        self.text_share = Split.shareOf(w, h, Split.textLength(w, h, self.px, text_share, edges),
+            edges)
     end
     if type(prefs.split) == "boolean" then
         self:setSplit(prefs.split)

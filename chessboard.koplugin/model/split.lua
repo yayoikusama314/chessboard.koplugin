@@ -5,6 +5,9 @@
 -- its buttons go beside it, on the far side from the book: to its right in portrait, under it in
 -- landscape. A divider on the edge of the board's part, next to the book, is dragged to give
 -- the book more or less room. Rectangles are plain tables { x, y, w, h } in whole pixels.
+--
+-- The board's part can keep some pixels free at the top and the bottom edges of the screen, for
+-- what another plugin paints there (a status line): see Split.edges.
 local Chips = require("model/chips")
 local Rect = require("model/rect")
 
@@ -55,6 +58,35 @@ local function lengths(axis, screen_w, screen_h)
     return screen_w, screen_h
 end
 
+-- What the board's part keeps free at the edges of the screen, from the pixels kept at its top
+-- and its bottom edge (top, bottom), on a screen split along axis with the book first or second:
+-- { before, after } along the split, at its start and its end; { above, below } across it. In
+-- portrait the board touches one of the two edges, the bottom one with the book first; in
+-- landscape it touches both.
+function Split.edges(axis, top, bottom, text_first)
+    top, bottom = top or 0, bottom or 0
+    if axis == "x" then
+        return { before = 0, after = 0, above = top, below = bottom }
+    end
+    if text_first then
+        return { before = 0, after = bottom, above = 0, below = 0 }
+    end
+    return { before = top, after = 0, above = 0, below = 0 }
+end
+
+local NO_EDGES = { before = 0, after = 0, above = 0, below = 0 }
+
+-- The room the split has on a screen, with edges (Split.edges; none when nil): along the split,
+-- where it starts (at) and how long it is (long), the screen without the edges kept along it; and
+-- for the board's part, where it starts across it (across) and how wide it is (cross). The book's
+-- part is as wide as the screen (screen_cross).
+local function room_of(screen_w, screen_h, edges)
+    edges = edges or NO_EDGES
+    local long, cross = lengths(Split.axis(screen_w, screen_h), screen_w, screen_h)
+    return { at = edges.before, long = long - edges.before - edges.after, across = edges.above,
+        cross = cross - edges.above - edges.below, screen_cross = cross }
+end
+
 -- The side of a square of a board with its coordinates in room pixels, never under the least.
 local function square_in(room, px)
     return math.max(px.min_square, math.floor((room - 2 * px.gutter) / FILES))
@@ -87,47 +119,48 @@ end
 -- The least and the most room, along the split, the book can take on a screen: the board's part
 -- keeps room for the smallest board, and is never longer than the biggest board needs, as no part
 -- of it could use the rest; the book keeps its least share. The limits are those of the screen,
--- whatever row of buttons shows beside the board.
-function Split.textLimits(screen_w, screen_h, px)
+-- whatever row of buttons shows beside the board. The screen, here and in the functions below, is
+-- without the edges kept for the board's part (Split.edges; none when nil).
+function Split.textLimits(screen_w, screen_h, px, edges)
     local axis = Split.axis(screen_w, screen_h)
-    local long, cross = lengths(axis, screen_w, screen_h)
-    local least = math.max(math.floor(Split.MIN_TEXT_SHARE * long + 0.5),
-        long - panel_for(biggest_square(axis, cross, px), px))
-    return least, math.max(least, long - panel_for(px.min_square, px))
+    local room = room_of(screen_w, screen_h, edges)
+    local least = math.max(math.floor(Split.MIN_TEXT_SHARE * room.long + 0.5),
+        room.long - panel_for(biggest_square(axis, room.cross, px), px))
+    return least, math.max(least, room.long - panel_for(px.min_square, px))
 end
 
 -- A room for the book along the split, kept within its limits.
-function Split.fitText(screen_w, screen_h, px, text)
-    local least, most = Split.textLimits(screen_w, screen_h, px)
+function Split.fitText(screen_w, screen_h, px, text, edges)
+    local least, most = Split.textLimits(screen_w, screen_h, px, edges)
     return math.max(least, math.min(most, math.floor(text + 0.5)))
 end
 
 -- The room, along the split, the book takes with a share of the screen, within its limits.
-function Split.textLength(screen_w, screen_h, px, share)
-    local long = lengths(Split.axis(screen_w, screen_h), screen_w, screen_h)
-    return Split.fitText(screen_w, screen_h, px, share * long)
+function Split.textLength(screen_w, screen_h, px, share, edges)
+    local long = room_of(screen_w, screen_h, edges).long
+    return Split.fitText(screen_w, screen_h, px, share * long, edges)
 end
 
 -- The share of the screen, along the split, that a room for the book is.
-function Split.shareOf(screen_w, screen_h, text)
-    local long = lengths(Split.axis(screen_w, screen_h), screen_w, screen_h)
-    return text / long
+function Split.shareOf(screen_w, screen_h, text, edges)
+    return text / room_of(screen_w, screen_h, edges).long
 end
 
 -- The book's part, the board's part with the divider at its edge next to the book, and the room
--- inside the board's part for the board and its buttons, along and across the split.
-local function parts(axis, long, cross, px, text_first, text)
-    local panel = long - text
-    local book_at = text_first and 0 or panel
-    local panel_at = text_first and text or 0
-    local divider_at = text_first and panel_at or panel - px.divider
+-- inside the board's part for the board and its buttons, along and across the split, in the room
+-- of the split (see room_of).
+local function parts(axis, room, px, text_first, text)
+    local panel = room.long - text
+    local book_at = room.at + (text_first and 0 or panel)
+    local panel_at = room.at + (text_first and text or 0)
+    local divider_at = text_first and panel_at or panel_at + panel - px.divider
     local inner_at = panel_at + (text_first and px.divider or 0) + px.border
     return {
-        reader = along(axis, book_at, text, 0, cross),
-        window = along(axis, panel_at, panel, 0, cross),
-        divider = along(axis, divider_at, px.divider, 0, cross),
-        inner = along(axis, inner_at, panel - px.divider - 2 * px.border, px.border,
-            cross - 2 * px.border),
+        reader = along(axis, book_at, text, 0, room.screen_cross),
+        window = along(axis, panel_at, panel, room.across, room.cross),
+        divider = along(axis, divider_at, px.divider, room.across, room.cross),
+        inner = along(axis, inner_at, panel - px.divider - 2 * px.border, room.across + px.border,
+            room.cross - 2 * px.border),
     }
 end
 
@@ -240,8 +273,8 @@ end
 -- along the split (controls), for the args of Split.rects.
 local function place_parts(args, text)
     local axis = Split.axis(args.screen_w, args.screen_h)
-    local long, cross = lengths(axis, args.screen_w, args.screen_h)
-    local rects = parts(axis, long, cross, args.px, args.text_first, text)
+    local room = room_of(args.screen_w, args.screen_h, args.edges)
+    local rects = parts(axis, room, args.px, args.text_first, text)
     local square, frame, controls = place_board(axis, rects.inner, args.px)
     return rects, square, frame, beside_frame(axis, controls, frame)
 end
@@ -250,7 +283,8 @@ end
 -- than at the default split (the book at Split.TEXT_SHARE), those of the grid there, so that a
 -- board that grows makes the cells smaller instead of dropping a column; none else.
 local function kept_columns(args)
-    local default = Split.textLength(args.screen_w, args.screen_h, args.px, Split.TEXT_SHARE)
+    local default = Split.textLength(args.screen_w, args.screen_h, args.px, Split.TEXT_SHARE,
+        args.edges)
     if args.text >= default then
         return nil
     end
@@ -267,7 +301,8 @@ end
 -- from Split.textLength), count (how many buttons the row shown has), navigation (how many of
 -- them step along the line), all (whether the row shows all its buttons, hiding none), drawer
 -- (whether the drawer of the buttons hidden is open), chips and current (the chips of a fork: see
--- place_chips).
+-- place_chips) and edges (what the board's part keeps free at the edges of the screen, from
+-- Split.edges; none when nil).
 function Split.rects(args)
     local px = args.px
     local rects, square, frame, controls = place_parts(args, args.text)

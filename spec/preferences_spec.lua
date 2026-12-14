@@ -1,5 +1,5 @@
 -- The choices kept across books (model/preferences.lua, Layout:preferences): split or floating,
--- the size of the window, and dark or light.
+-- the size of the window, the edges of the screen kept free while split, and dark or light.
 local Game = require("chess/game")
 local Helper = require("helper")
 local Layout = require("model/layout")
@@ -21,10 +21,11 @@ local function new_session()
 end
 
 -- A layout and a session with every choice away from its default: split, the book second and
--- given more room, the floating board bigger, and dark.
+-- given more room, the floating board bigger, edges of the screen kept free, and dark.
 local function chosen()
     local layout, session = new_layout(PORTRAIT), new_session()
     layout:resize(2)
+    layout:setEdges(30, 45)
     layout:setSplit(true)
     layout:swapSplit()
     layout:moveDivider(-60)
@@ -39,12 +40,12 @@ local function applied(prefs, size)
     return layout, session
 end
 
-test("the preferences of a new window: floating, the book first, light", function()
+test("the preferences of a new window: floating, the book first, no edges kept, light", function()
     local layout = new_layout(PORTRAIT)
     eq(Preferences.of(layout, new_session()), {
         version = Preferences.VERSION,
         window = { split = false, text_first = true, text_share = 0.5,
-            square_share = layout:squareSize() / PORTRAIT[1] },
+            square_share = layout:squareSize() / PORTRAIT[1], edges = { top = 0, bottom = 0 } },
         dark = false,
     })
 end)
@@ -57,7 +58,17 @@ test("the choices saved are taken up again, by a new layout and session", functi
     eq(again:isSplit(), true)
     eq(again:isTextFirst(), false)
     eq(again:textLength(), layout:textLength())
+    eq({ again:edges() }, { 30, 45 })
+    eq(again:rects().window, layout:rects().window)
     eq(dark:isDark(), true)
+end)
+
+test("edges saved that are not whole pixels, 0 or more, are left as they were", function()
+    for _, edges in ipairs({ { top = -5, bottom = 10 }, { top = 2.5, bottom = 0 },
+        { top = "30", bottom = 0 }, { top = 30 }, "30" }) do
+        local layout = applied({ version = Preferences.VERSION, window = { edges = edges } })
+        eq({ layout:edges() }, { 0, 0 })
+    end
 end)
 
 test("split, the size saved is the floating window's, and it comes back when it floats", function()
