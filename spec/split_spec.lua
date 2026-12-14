@@ -359,13 +359,13 @@ end)
 
 -- Buttons ------------------------------------------------------------------------------------
 
-test("split, the main row has the buttons of the game, QR, dark, swap, float and flip; no eye or"
-    .. " size",
+test("split, the main row has the buttons of the game, QR, dark, swap, float, flip and settings;"
+    .. " no eye or size",
     function()
         local layout = split(PORTRAIT)
         layout:setDrawer(true)
         eq(ids_of(layout), { "forward", "backward", "fork", "undo", "edit", "close_drawer", "reset",
-            "cut", "close", "float", "swap", "dark", "qr", "flip" })
+            "cut", "close", "float", "swap", "dark", "qr", "flip", "settings" })
     end)
 
 test("the more row of the floating window has the button that splits the screen", function()

@@ -14,7 +14,7 @@ local PORTRAIT, LANDSCAPE = Splits.PORTRAIT, Splits.LANDSCAPE
 -- The buttons of the main row split, by priority, and those that step along the line: E01 put the
 -- fork button third, and cut after reset; undo took the place of flip, which went last.
 local PRIORITY = { "forward", "backward", "fork", "undo", "edit", "reset", "cut", "close", "float",
-    "swap", "dark", "qr", "flip" }
+    "swap", "dark", "qr", "flip", "settings" }
 local NAVIGATION = { "fork", "backward", "forward" }
 local DOTS, BACK = "open_drawer", "close_drawer"
 
@@ -193,8 +193,8 @@ test("a grid by priority gets smaller cells where the drawer or a line of moves 
 
 -- The grid in portrait at the default split, closed and with its drawer open.
 local PORTRAIT_CLOSED = { { "undo", "edit", DOTS }, { "fork", "backward", "forward" } }
-local PORTRAIT_OPEN = { { "qr", "flip" }, { "float", "swap", "dark" }, { "reset", "cut", "close" },
-    { "undo", "edit", BACK }, { "fork", "backward", "forward" } }
+local PORTRAIT_OPEN = { { "qr", "flip", "settings" }, { "float", "swap", "dark" },
+    { "reset", "cut", "close" }, { "undo", "edit", BACK }, { "fork", "backward", "forward" } }
 
 test("at the default split, two rows of three in portrait, one row in landscape", function()
     local closed, open = grids(split(PORTRAIT))
@@ -202,7 +202,7 @@ test("at the default split, two rows of three in portrait, one row in landscape"
     eq(open, PORTRAIT_OPEN)
     closed, open = grids(split(LANDSCAPE))
     eq(closed, { { "undo", "edit", DOTS, "fork", "backward", "forward" } })
-    eq(open, { { "qr", "flip" }, { "reset", "cut", "close", "float", "swap", "dark" },
+    eq(open, { { "qr", "flip", "settings" }, { "reset", "cut", "close", "float", "swap", "dark" },
         { "undo", "edit", BACK, "fork", "backward", "forward" } })
 end)
 
@@ -217,7 +217,8 @@ test("the board at its biggest: two rows of three in portrait, as at the default
         closed, open = grids(place_divider(split(LANDSCAPE), "biggest"))
         eq(closed, { { "undo", "edit", "reset", "cut", "close", "float", DOTS, "fork", "backward",
             "forward" } })
-        eq(open, { { "swap", "dark", "qr", "flip" }, { "undo", "edit", "reset", "cut", "close", "float",
+        eq(open, { { "swap", "dark", "qr", "flip", "settings" }, { "undo", "edit", "reset", "cut",
+            "close", "float",
             BACK, "fork", "backward", "forward" } })
     end)
 
@@ -247,7 +248,7 @@ end)
 
 test("a row not full is the top one, with its buttons on the right and the hole at the top left",
     function()
-        local layout = split(PORTRAIT)
+        local layout = split(LANDSCAPE)
         layout:setDrawer(true)
         local rows = Rects.rowsOf(layout:buttons())
         local room, top, below = layout:rects().controls, rows[1], rows[2]
@@ -280,14 +281,15 @@ test("the dots open the drawer and turn into back in the same cell, which closes
     eq(layout:buttonRect("swap"), nil)
 end)
 
--- Comfortable cells as small as the least ones: every button fits in a row under the board at its
--- biggest in landscape.
+-- Comfortable cells as small as the least ones, a little smaller than the theme's: every button
+-- fits in a row under the board at its biggest in landscape.
 local function all_in_one_row()
     local sizes = {}
     for key, value in pairs(SIZES) do
         sizes[key] = value
     end
-    sizes.split_cell = SIZES.split_least
+    sizes.split_least = math.floor(SIZES.split_least * 13 / 14)
+    sizes.split_cell = sizes.split_least
     local layout = Layout.new{ screen_w = LANDSCAPE[1], screen_h = LANDSCAPE[2],
         scale = Layout.scaleFor(LANDSCAPE[1], LANDSCAPE[2]), sizes = sizes }
     layout:setOpen(true)

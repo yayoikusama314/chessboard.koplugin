@@ -46,7 +46,7 @@ local OPENS = { size = "size", edit = "edit", more = "more" }
 -- editor's palette, read from the top left.
 local SPLIT = {
     main = { ids = { "forward", "backward", "fork", "undo", "edit", "reset", "cut", "close",
-        "float", "swap", "dark", "qr", "flip" }, navigation = { "fork", "backward", "forward" },
+        "float", "swap", "dark", "qr", "flip", "settings" }, navigation = { "fork", "backward", "forward" },
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,
         "clear", "erase", "save" }, navigation = {}, all = true, order = Split.READING },
