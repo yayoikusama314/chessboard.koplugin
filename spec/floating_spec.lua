@@ -81,3 +81,10 @@ test("buttons go from the left in order and from the right, narrower when they d
             { "a@0+33", "b@33+33", "c@66+33", "d@99+33", "z@134+33", "y@167+33" })
         eq(Floating.placeButtons(rect, { "a" }, {}, 40)[1].rect, { x = 0, y = 10, w = 40, h = 30 })
     end)
+
+test("minimized, the window is a button as high as a row and its frame, in the bottom right"
+    .. " corner, off the edges by the margin (issue #2)", function()
+        -- 40 + 2 * 2 = 44 a side; 300 - 10 - 44 = 246, 400 - 10 - 44 = 346.
+        eq(Floating.minimized(W, H, PX), { x = 246, y = 346, w = 44, h = 44 })
+        eq(Floating.minimized(30, 30, PX), { x = 0, y = 0, w = 44, h = 44 })
+    end)

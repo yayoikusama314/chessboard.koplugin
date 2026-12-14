@@ -83,6 +83,7 @@ function Layout.new(args)
     self.open = false
     self.row = Rows.MAIN
     self.split = false
+    self.minimized = false
     self.drawer = false
     self.text_first = true
     self.text_share = Split.TEXT_SHARE
@@ -177,14 +178,16 @@ function Layout:windowSize()
     return Floating.size(self.square, self.px, self:stripHeight(), Rows.lines(self.row))
 end
 
--- Drops the drag going on, and shows the main row with the drawer closed.
+-- Drops the drag going on, and shows the whole window with the main row, the drawer closed.
 local function back_to_main(self)
     self.drag = nil
     self.row = Rows.MAIN
     self.drawer = false
+    self.minimized = false
 end
 
--- Opening or closing the window drops the drag and shows the main row, its drawer closed.
+-- Opening or closing the window drops the drag and shows the whole window with the main row, its
+-- drawer closed.
 function Layout:setOpen(open)
     self.open = open and true or false
     back_to_main(self)
@@ -217,6 +220,36 @@ function Layout:resize(steps)
     self.square = self:resizedSquare(steps)
     self:moveTo(self.x, self.y)
     return true
+end
+
+-- Minimized -------------------------------------------------------------------------------------
+--
+-- The window floating over the page can be taken down to a small button in the bottom right corner
+-- of the screen, out of the way of the text, which brings it back where it was and as big.
+
+-- Minimizes the open floating window. True when it changed.
+function Layout:minimize()
+    if not self.open or self.split or self.minimized then
+        return false
+    end
+    self.drag = nil
+    self.minimized = true
+    return true
+end
+
+-- Brings the minimized window back. True when it was minimized.
+function Layout:restore()
+    if not self.minimized then
+        return false
+    end
+    self.drag = nil
+    self.minimized = false
+    return true
+end
+
+-- "minimized" while the window is the small button in the corner, else "normal".
+function Layout:mode()
+    return self.minimized and "minimized" or "normal"
 end
 
 -- Split ----------------------------------------------------------------------------------------
@@ -328,8 +361,8 @@ end
 -- The state of the layout the rects depend on: fork, the least width of each chip of the position
 -- shown and the number of the current one, and free_edges are replaced, never changed, when they
 -- change.
-local SHAPE = { "screen_w", "screen_h", "split", "text_first", "text_share", "row", "drawer",
-    "square", "x", "y", "fork", "free_edges" }
+local SHAPE = { "screen_w", "screen_h", "split", "minimized", "text_first", "text_share", "row",
+    "drawer", "square", "x", "y", "fork", "free_edges" }
 
 -- Whether what was kept was kept for the state the layout is in.
 local function still_holds(self, keep)
@@ -594,16 +627,30 @@ local function floating_rects(self)
     return rects
 end
 
+-- The rects of the minimized window: the button in the corner is the whole of it.
+local function minimized_rects(self)
+    local button = Floating.minimized(self.screen_w, self.screen_h, self.px)
+    return { window = button, inner = button, buttons = button }
+end
+
+local function shape_rects(self)
+    if self.minimized then
+        return minimized_rects(self)
+    end
+    return self.split and split_rects(self) or floating_rects(self)
+end
+
 -- The rects of the window: window, board, buttons (the row or the grid of buttons), inner (inside
 -- the border, where a point is taken to the nearest part), and notation, chips (the block of the
 -- chips of a fork), board_frame and the strips of coordinates when there are. While split, also
 -- reader (the book's part of the screen) and divider. Floating, the chips take the place of the
--- strip of moves, unless the row shown has upper buttons to put there. Kept: the same table comes
--- back until the layout changes, and must not be changed.
+-- strip of moves, unless the row shown has upper buttons to put there. Minimized, only window,
+-- inner and buttons, all the button in the corner. Kept: the same table comes back until the
+-- layout changes, and must not be changed.
 function Layout:rects()
     local keep = kept(self)
     if not keep.rects then
-        keep.rects = self.split and split_rects(self) or floating_rects(self)
+        keep.rects = shape_rects(self)
     end
     return keep.rects
 end
@@ -676,9 +723,14 @@ end
 
 -- Every button of the row shown, with its id, its rect and whether it is enabled: those of the
 -- row under the board from left to right, then the upper ones (see model/rows.lua), marked upper
--- wherever they go. Split, those of the grid beside the board (see split_buttons).
+-- wherever they go. Split, those of the grid beside the board (see split_buttons). Minimized, the
+-- one that brings the window back.
 function Layout:buttons()
-    if self.split then
+    if self.minimized then
+        local list = {}
+        add_button(self, list, Rows.RESTORE, self:rects().buttons)
+        return list
+    elseif self.split then
         return split_buttons(self)
     end
     local rects = self:rects()

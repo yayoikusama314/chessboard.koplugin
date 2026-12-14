@@ -10,6 +10,9 @@ Rows.MAIN = "main"
 Rows.MOVE = "move"
 Rows.PEEK = "peek"
 Rows.BACK = "back"
+-- The button that takes the window down to a small one in the corner of the screen, and the one
+-- that small window is, which brings it back.
+Rows.MINIMIZE, Rows.RESTORE = "minimize", "restore"
 -- The three dots that open the drawer of the split screen, and the back button they turn into,
 -- which closes it.
 Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
@@ -19,16 +22,17 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- of acting, and the back button of any row shows the main one again (in the editor's, dropping
 -- the position set up, which "save" keeps). "fork" goes back to the last
 -- fork of the line of moves, and "backward" and "forward" step along it; "undo" takes back the last
--- move of the line; "more" opens a row with
+-- move of the line; "minimize" leaves only a small button in the corner of the screen, which brings
+-- the window back; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
 -- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
 -- screen (model/settings.lua), and "close". A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
-    main = { left = { Rows.PEEK, Rows.MOVE, "undo", "edit", "more" },
+    main = { left = { Rows.PEEK, Rows.MOVE, "undo", Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork" } },
-    more = { above = { "reset", "cut", "qr", "dark", "settings" },
+    more = { above = { "edit", "reset", "cut", "qr", "dark", "settings" },
         left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },

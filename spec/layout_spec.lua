@@ -95,8 +95,9 @@ test("C2: the board and a row of buttons under it, inside the window", function(
 end)
 
 -- The buttons of the main row, from left to right.
--- E01 put the fork button in the place of close, which went to the more row.
-local MAIN_ROW = { "peek", "move", "undo", "edit", "more", "fork", "backward", "forward" }
+-- E01 put the fork button in the place of close, which went to the more row; issue #2 put
+-- minimize in the place of edit, which went to the more row too.
+local MAIN_ROW = { "peek", "move", "undo", "minimize", "more", "fork", "backward", "forward" }
 
 -- The buttons of the row shown that lie in an area.
 local function buttons_in(layout, area)
@@ -134,7 +135,7 @@ local function assert_buttons_fit(layout, scale)
     eq(count, #layout:buttons())
 end
 
-test("C2, E01 C6: eye, move, undo, edit and more from the left; fork, backward and forward at"
+test("C2, E01 C6: eye, move, undo, minimize and more from the left; fork, backward and forward at"
     .. " the right", function()
         local layout = new(632, 840)
         local row = layout:rects().buttons
@@ -244,8 +245,7 @@ test("C10: taps on the buttons and between them", function()
     local layout = new(632, 840)
     eq(layout:hit(center(layout:buttonRect("fork"))), { zone = "button", button = "fork" })
     eq(layout:hit(center(layout:buttonRect("undo"))), { zone = "button", button = "undo" })
-    eq(layout:hit(center(layout:buttonRect("edit"))), { zone = "button", button = "edit",
-        opens = "edit" })
+    eq(layout:hit(center(layout:buttonRect("minimize"))), { zone = "button", button = "minimize" })
     -- On a big screen the row has room between the left buttons and the right ones.
     local big = new(1272, 1696)
     local last = big:buttonRect("more")
@@ -714,18 +714,18 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often in two rows: reset, cut, QR, dark and"
-    .. " settings above; back, flip, size, split and close at the right below (E01, issue #1)",
-    function()
+test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR, dark"
+    .. " and settings above; back, flip, size, split and close at the right below (E01, issues #1"
+    .. " and #2)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "reset", "cut", "qr", "dark", "settings", "back", "flip", "size",
-            "split", "close" })
-        local reset, back = layout:buttonRect("reset"), layout:buttonRect("back")
-        eq(reset.x, back.x)
-        eq(reset.y + reset.h, back.y)
-        eq(back.h, reset.h)
+        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "dark", "settings", "back", "flip",
+            "size", "split", "close" })
+        local edit, back = layout:buttonRect("edit"), layout:buttonRect("back")
+        eq(edit.x, back.x)
+        eq(edit.y + edit.h, back.y)
+        eq(back.h, edit.h)
         eq(layout:rects().notation, nil)
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
         eq(tap_button(layout, "reset"), { zone = "button", button = "reset" })
@@ -882,14 +882,104 @@ local EDIT_ONE_ROW = { "back", "clear", "erase" }
 for _, id in ipairs(EDIT_UPPER) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
 EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = "save"
 
-test("Edit: the edit button shows the edit row: back, clear and the eraser", function()
+-- Minimized (issue #2) ------------------------------------------------------------------------
+
+-- A layout of the emulator's screen, open and minimized.
+local function minimized(w, h)
+    local layout = new(w or 632, h or 840)
+    eq(layout:minimize(), true)
+    return layout
+end
+
+test("minimized, the window is only a button in the bottom right corner, off the edges by the"
+    .. " margin", function()
+        for _, size in ipairs(SCREENS) do
+            local w, h = size[1], size[2]
+            local layout = minimized(w, h)
+            local r = layout:rects()
+            eq(layout:mode(), "minimized")
+            eq(r.board, nil)
+            eq(r.notation, nil)
+            local side = r.window.w
+            eq(r.window.h, side)
+            eq(r.window.x + side, w - Layout.px(SIZES.margin, SCALE))
+            eq(r.window.y + side, h - Layout.px(SIZES.margin, SCALE))
+            eq(layout:buttons(), { { id = "restore", enabled = true, rect = r.window } })
+            assert(side >= MIN_TOUCH * SCALE, "smaller than a button: " .. side)
+        end
+    end)
+
+test("minimized, a tap on the button brings the window back, a tap elsewhere is the reader's",
+    function()
+        local layout = minimized()
+        local r = layout:rects()
+        eq(layout:hit(center(r.window)), { zone = "button", button = "restore" })
+        eq(layout:hit(r.window.x - 1, r.window.y), nil)
+        eq(layout:hit(316, 600), nil)
+        eq(layout:chips(), {})
+        eq(layout:movesRoom(), nil)
+    end)
+
+test("restored, the window is back where it was and as big", function()
     local layout = new(632, 840)
-    eq(tap_button(layout, "edit"), { zone = "button", button = "edit", opens = "edit" })
-    layout:showRow("edit")
-    local ids = ids_of(layout)
-    eq({ unpack(ids, 1, 3) }, { "back", "clear", "erase" })
-    eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
+    layout:moveTo(20, 30)
+    layout:resize(-1)
+    local before = layout:rects()
+    layout:minimize()
+    local dirty = layout:dirtyRect(before)
+    assert(contains(dirty, before.window) and contains(dirty, layout:rects().window))
+    eq(layout:restore(), true)
+    eq(layout:mode(), "normal")
+    eq(layout:rects().window, before.window)
+    eq(layout:restore(), false)
 end)
+
+test("a drag from the minimized button is the window's and moves nothing", function()
+    local layout = minimized()
+    local x, y = center(layout:rects().window)
+    eq(layout:startDrag(x, y, false), true)
+    eq(layout:pressedButton(), nil)
+    eq(layout:endDrag(x - 200, y - 200), false)
+    eq(layout:mode(), "minimized")
+end)
+
+test("only the open floating window minimizes", function()
+    local closed = new(632, 840, false)
+    eq(closed:minimize(), false)
+    local split = new(632, 840)
+    split:setSplit(true)
+    eq(split:minimize(), false)
+    eq(minimized():minimize(), false)
+end)
+
+test("closing, opening or splitting the minimized window shows it whole again", function()
+    local layout = minimized()
+    layout:setOpen(false)
+    layout:setOpen(true)
+    eq(layout:mode(), "normal")
+    layout = minimized()
+    layout:setSplit(true)
+    eq(layout:mode(), "normal")
+end)
+
+test("minimized, the turned screen keeps the button in its corner", function()
+    local layout = minimized()
+    layout:setScreen(840, 632)
+    local r = layout:rects().window
+    eq(r.x + r.w, 840 - Layout.px(SIZES.margin, SCALE))
+    eq(r.y + r.h, 632 - Layout.px(SIZES.margin, SCALE))
+end)
+
+test("Edit: the edit button, in the more row, shows the edit row: back, clear and the eraser",
+    function()
+        local layout = new(632, 840)
+        layout:showRow("more")
+        eq(tap_button(layout, "edit"), { zone = "button", button = "edit", opens = "edit" })
+        layout:showRow("edit")
+        local ids = ids_of(layout)
+        eq({ unpack(ids, 1, 3) }, { "back", "clear", "erase" })
+        eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
+    end)
 
 test("Edit: without a strip of moves, the color and the pieces go after the others", function()
     local layout = new(632, 840)
