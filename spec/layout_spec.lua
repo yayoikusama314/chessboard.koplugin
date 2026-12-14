@@ -714,22 +714,24 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often in two rows: flip, reset, cut, QR, dark,"
-    .. " settings and close above; back, size and split below (E01, issue #1)",
+test("the more button shows the buttons used less often in two rows: reset, cut, QR, dark and"
+    .. " settings above; back, flip, size, split and close at the right below (E01, issue #1)",
     function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "flip", "reset", "cut", "qr", "dark", "settings", "close", "back",
-            "size", "split" })
-        local flip, back = layout:buttonRect("flip"), layout:buttonRect("back")
-        eq(flip.x, back.x)
-        eq(flip.y + flip.h, back.y)
-        eq(back.h, flip.h)
+        eq(ids_of(layout), { "reset", "cut", "qr", "dark", "settings", "back", "flip", "size",
+            "split", "close" })
+        local reset, back = layout:buttonRect("reset"), layout:buttonRect("back")
+        eq(reset.x, back.x)
+        eq(reset.y + reset.h, back.y)
+        eq(back.h, reset.h)
         eq(layout:rects().notation, nil)
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
         eq(tap_button(layout, "reset"), { zone = "button", button = "reset" })
         eq(tap_button(layout, "close"), { zone = "button", button = "close" })
+        local row, close = layout:rects().buttons, layout:buttonRect("close")
+        eq(close.x + close.w, row.x + row.w)
     end)
 
 test("H05 C1: the size button, in the more row, shows the size row: back, smaller and bigger",
