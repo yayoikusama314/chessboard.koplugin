@@ -28,8 +28,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, "undo", "edit", "more" },
         right = { "forward", "backward", "fork" } },
-    more = { left = { Rows.BACK, "flip", "size", "reset", "cut", "split", "qr", "dark",
-        "settings" }, right = { "close" } },
+    more = { above = { "flip", "size", "reset", "cut", "split" },
+        left = { Rows.BACK, "qr", "dark", "settings" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
         upper = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" } },
@@ -79,7 +79,12 @@ end
 -- How many buttons a row under the board has, the upper ones included.
 function Rows.count(name)
     local row = FLOATING[name]
-    return #row.left + #row.right + #(row.upper or {})
+    return #row.left + #row.right + #(row.upper or {}) + #(row.above or {})
+end
+
+-- How many rows of buttons a row has under the board: two with above buttons, else one.
+function Rows.lines(name)
+    return FLOATING[name].above and 2 or 1
 end
 
 -- Whether a button is one of the upper ones of a row (see FLOATING), wherever it goes.

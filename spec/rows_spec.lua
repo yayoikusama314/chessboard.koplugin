@@ -51,6 +51,13 @@ test("a row counts its buttons, the upper ones included", function()
     eq(Rows.count("main"), 8)
     eq(Rows.count("size"), 3)
     eq(Rows.count("edit"), 11)
+    eq(Rows.count("more"), 10)
+end)
+
+test("only the more row has two rows of buttons under the board", function()
+    eq(Rows.lines("more"), 2)
+    eq(Rows.lines("main"), 1)
+    eq(Rows.lines("edit"), 1)
 end)
 
 test("only the color and the pieces of the editor are upper", function()

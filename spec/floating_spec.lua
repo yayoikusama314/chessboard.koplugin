@@ -14,6 +14,8 @@ test("the biggest square leaves room for the margins, the border, the strips and
         -- 300 - 2 * (10 + 2 + 10) = 256 wide; 400 - 44 - 20 - 40 = 296 high.
         eq(Floating.maxSquare(W, H, PX), 32)
         eq(Floating.maxSquare(100, 100, PX), PX.min_square)
+        -- 1000 - 44 - max(20 + 40, 5 + 2 * 40) = 871 high: room for two rows of buttons.
+        eq(Floating.maxSquare(2000, 1000, PX), 108)
     end)
 
 test("a square is kept between the minimum and the biggest, and opens near 60 % of the short side",
@@ -27,6 +29,7 @@ test("a square is kept between the minimum and the biggest, and opens near 60 % 
 test("the window is the framed board, its strip and its row, inside the border", function()
     eq(Floating.framedSide(25, PX), 220)
     eq({ Floating.size(25, PX, 20) }, { 224, 284 })
+    eq({ Floating.size(25, PX, 5, 2) }, { 224, 309 })
     eq(Floating.stripHeight(false, PX), 20)
     eq(Floating.stripHeight(true, PX), 5)
 end)
@@ -55,6 +58,7 @@ test("the board, the strip and the row go one under the other inside the border"
     eq(rects.notation, { x = 40, y = 328, w = 220, h = 20 })
     eq(rects.buttons, { x = 40, y = 348, w = 220, h = 40 })
     eq(rects.chips, nil)
+    eq(Floating.rects(window, 25, PX, 5, nil, 2).buttons, { x = 40, y = 333, w = 220, h = 80 })
     local chips = Floating.rects(window, 25, PX, 20, "chips")
     eq({ chips.chips, chips.notation }, { rects.notation, nil })
     eq(Floating.rects(window, 25, PX, 5).notation, nil)

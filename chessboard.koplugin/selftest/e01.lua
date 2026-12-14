@@ -100,8 +100,9 @@ local function e01(t, plugin)
         t:check("cut deletes the variation and goes back to its fork", last() == "e5", last())
         t:check("with one repaint of the window", t:repaintsOf(layout:rects().window) == 1,
             t:repaintsOf(layout:rects().window))
-        fork_is("the fork keeps the other continuations", 2, 1)
+        -- The more row has no strip, so the chips show back in the main row.
         tap_buttons(t, plugin, "back")
+        fork_is("the fork keeps the other continuations", 2, 1)
         branch(t, plugin, "b1c3", "f2f4", "d1h5")
         tap_buttons(t, plugin, "fork")
     end)

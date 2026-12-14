@@ -160,15 +160,21 @@ function Layout:isOneRow()
     return upper ~= nil and Floating.fitsOneRow(Rows.count(self.row), self.square, self.px)
 end
 
--- The height of the strip of moves, or, while the row shown takes all its buttons in one row, of
--- the gap that sets them apart from the board in its place.
+-- Whether the row shown has no strip of moves: it takes all its buttons in one row, or has two
+-- rows of them (see model/rows.lua).
+local function strip_less(self)
+    return self:isOneRow() or Rows.lines(self.row) > 1
+end
+
+-- The height of the strip of moves, or, while the row shown leaves it out, of the gap that sets
+-- the buttons apart from the board in its place.
 function Layout:stripHeight()
-    return Floating.stripHeight(self:isOneRow(), self.px)
+    return Floating.stripHeight(strip_less(self), self.px)
 end
 
 -- The width and the height of the floating window.
 function Layout:windowSize()
-    return Floating.size(self.square, self.px, self:stripHeight())
+    return Floating.size(self.square, self.px, self:stripHeight(), Rows.lines(self.row))
 end
 
 -- Drops the drag going on, and shows the main row with the drawer closed.
@@ -572,7 +578,7 @@ end
 -- fork, unless the row shown has upper buttons to put there; "notation" else; nil when there is
 -- no strip, or the row takes all its buttons in one row.
 local function strip_kind(self)
-    if self:stripHeight() <= 0 or self:isOneRow() then
+    if self:stripHeight() <= 0 or strip_less(self) then
         return nil
     end
     local forked = #self.fork.needs > 0 and not Rows.floating(self.row).upper
@@ -583,7 +589,7 @@ end
 local function floating_rects(self)
     local w, h = self:windowSize()
     local rects, frame = Floating.rects({ x = self.x, y = self.y, w = w, h = h }, self.square,
-        self.px, self:stripHeight(), strip_kind(self))
+        self.px, self:stripHeight(), strip_kind(self), Rows.lines(self.row))
     add_gutters(rects, frame, self.px.gutter)
     return rects
 end
@@ -682,7 +688,13 @@ function Layout:buttons()
         left, upper = concat(left, upper), nil
     end
     local list = {}
-    add_buttons(self, list, rects.buttons, left, row.right)
+    local under = rects.buttons
+    if row.above then
+        local half = math.floor(under.h / 2)
+        add_buttons(self, list, { x = under.x, y = under.y, w = under.w, h = half }, row.above, {})
+        under = { x = under.x, y = under.y + half, w = under.w, h = under.h - half }
+    end
+    add_buttons(self, list, under, left, row.right)
     if upper then
         add_buttons(self, list, rects.notation, upper, {})
     end

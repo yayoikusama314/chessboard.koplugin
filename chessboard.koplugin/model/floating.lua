@@ -12,7 +12,8 @@ local FILES = 8
 -- The biggest square size that fits the screen with the controls, and never under the minimum.
 function Floating.maxSquare(screen_w, screen_h, px)
     local room_w = screen_w - 2 * (px.margin + px.border + px.gutter)
-    local room_h = screen_h - 2 * (px.margin + px.border + px.gutter) - px.notation - px.row
+    local controls = math.max(px.notation + px.row, px.spacing + 2 * px.row)
+    local room_h = screen_h - 2 * (px.margin + px.border + px.gutter) - controls
     return math.max(px.min_square, math.floor(math.min(room_w, room_h) / FILES))
 end
 
@@ -43,10 +44,11 @@ function Floating.stripHeight(one_row, px)
     return one_row and px.spacing or px.notation
 end
 
--- The width and the height of the window for a side of a square and a strip that high.
-function Floating.size(square, px, strip)
+-- The width and the height of the window for a side of a square, a strip that high and lines rows
+-- of buttons (one when nil).
+function Floating.size(square, px, strip, lines)
     local framed = Floating.framedSide(square, px)
-    return framed + 2 * px.border, framed + strip + px.row + 2 * px.border
+    return framed + 2 * px.border, framed + strip + (lines or 1) * px.row + 2 * px.border
 end
 
 -- The top left corner of a window w by h in its default place: centred, at the bottom.
@@ -72,8 +74,8 @@ end
 -- The parts of the window in rect window, for a side of a square and a strip strip high: window,
 -- inner (inside the border), board, buttons and, when strip_kind names it ("notation" or "chips"),
 -- the strip between the board and the buttons. Also frame, the board with the strips of
--- coordinates around it, for those to be added.
-function Floating.rects(window, square, px, strip, strip_kind)
+-- coordinates around it, for those to be added. The buttons take lines rows (one when nil).
+function Floating.rects(window, square, px, strip, strip_kind, lines)
     local side = FILES * square
     local left, top = window.x + px.border, window.y + px.border
     local g = px.gutter
@@ -82,7 +84,7 @@ function Floating.rects(window, square, px, strip, strip_kind)
         window = window,
         inner = Rect.inset(window, px.border),
         board = { x = left + g, y = top + g, w = side, h = side },
-        buttons = { x = left, y = top + framed + strip, w = framed, h = px.row },
+        buttons = { x = left, y = top + framed + strip, w = framed, h = (lines or 1) * px.row },
     }
     if strip_kind then
         rects[strip_kind] = { x = left, y = top + framed, w = framed, h = strip }
