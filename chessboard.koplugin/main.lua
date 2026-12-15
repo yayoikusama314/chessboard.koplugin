@@ -7,18 +7,21 @@ local Device = require("device")
 local Game = require("chess/game")
 local I18n = require("i18n")
 local Layout = require("model/layout")
+local News = require("model/news")
 local Preferences = require("model/preferences")
 local PrefsFile = require("prefsfile")
 local ReaderArea = require("ui/readerarea")
 local Session = require("model/session")
 local Theme = require("ui/theme")
-local Tips = require("model/tips")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Window = require("ui/window")
 local logger = require("logger")
 
 local Screen = Device.screen
+
+-- What starts each item of the news.
+local NEWS_BULLET = "• "
 
 -- Reader tap zones that the window has to come before.
 local TAP_OVERRIDES = {
@@ -96,8 +99,8 @@ function ChessBoard:init()
         sizes = Theme.SIZES,
     }
     self.session = Session.new(assert(Game.new()))
-    self.tips = Tips.new()
-    local ok, warning = Preferences.apply(PrefsFile.read(), self.layout, self.session, self.tips)
+    self.news = News.new(self.version)
+    local ok, warning = Preferences.apply(PrefsFile.read(), self.layout, self.session, self.news)
     if not ok then
         logger.warn("chessboard:", warning)
     end
@@ -107,7 +110,7 @@ end
 -- Called by the reader when it saves its settings: on closing the book, on suspend and now and
 -- then. The choices kept across books go to the plugin's own file.
 function ChessBoard:onSaveSettings()
-    PrefsFile.write(Preferences.of(self.layout, self.session, self.tips))
+    PrefsFile.write(Preferences.of(self.layout, self.session, self.news))
 end
 
 function ChessBoard:addToMainMenu(menu_items)
@@ -131,26 +134,36 @@ function ChessBoard:onReaderReady()
     self:addToHighlightDialog()
     self:addToExternalLinkDialog()
     if os.getenv("CHESSBOARD_SELFTEST") then
-        -- A tip would cover what the scenarios tap: only the scenario tip shows them.
-        self.hides_tips = true
+        -- The news would cover what the scenarios tap: only the scenario news shows them.
+        self.hides_news = true
         self.selftest = require("selftest/runner").start(self)
     end
 end
 
--- The next tip not seen yet, if any, with a single button that dismisses it for good.
-function ChessBoard:showTip()
-    local tip = self.tips:next()
-    if not tip then
+-- The text of the news of News:pending: the version above a list of them.
+function ChessBoard.newsText(news)
+    local lines = { I18n.template(I18n.t("What's new in version %1"), news.version), "" }
+    for _, item in ipairs(news.items) do
+        lines[#lines + 1] = NEWS_BULLET .. I18n.t(item)
+    end
+    return table.concat(lines, "\n")
+end
+
+-- The news of the version installed not seen yet, if any, with a single button that dismisses them
+-- for good.
+function ChessBoard:showNews()
+    local news = self.news:pending()
+    if not news then
         return
     end
     UIManager:show(ConfirmBox:new{
-        text = I18n.t(tip.text),
+        text = ChessBoard.newsText(news),
         icon = "notice-info",
         no_ok_button = true,
         dismissable = false,
         cancel_text = I18n.t("Got it"),
         cancel_callback = function()
-            self.tips:dismiss(tip.name)
+            self.news:dismiss()
             self:onSaveSettings()
         end,
     })
@@ -191,12 +204,12 @@ function ChessBoard:addToExternalLinkDialog()
     end)
 end
 
--- Opens or closes the board; opened, it shows the next tip not seen yet.
+-- Opens or closes the board; opened, it shows the news not seen yet.
 function ChessBoard:toggle()
     if self.window then
         self.window:toggle()
-        if self.layout:isOpen() and not self.hides_tips then
-            self:showTip()
+        if self.layout:isOpen() and not self.hides_news then
+            self:showNews()
         end
     end
 end

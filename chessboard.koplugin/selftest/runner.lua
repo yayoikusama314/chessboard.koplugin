@@ -256,7 +256,7 @@ local SCENARIOS = {
     pages = require("selftest/pages"),
     reflow = require("selftest/reflow"),
     pgn = require("selftest/pgn"),
-    tip = require("selftest/tip"),
+    news = require("selftest/news"),
     overlay = require("selftest/overlay"),
     link = require("selftest/link"),
 }

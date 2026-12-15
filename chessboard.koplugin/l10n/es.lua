@@ -29,12 +29,6 @@ return {
         "La línea empieza con una jugada de las blancas y juegan las negras: no se cargó nada.",
     ["The line starts with a move by Black, and White is to move: nothing was loaded."] =
         "La línea empieza con una jugada de las negras y juegan las blancas: no se cargó nada.",
-    ["Tip: play a line from the book\n\n"
-        .. "Select the moves in the text and tap \"Play on the board\". It works in EPUB "
-        .. "books, and in PDF or DjVu books with a text layer."] =
-        "Tip: jugar una línea del libro\n\n"
-        .. "Selecciona las jugadas en el texto y toca \"Jugar en el tablero\". Funciona en "
-        .. "libros EPUB, y en PDF o DjVu con capa de texto.",
     ["Load on the board"] = "Cargar en el tablero",
     ["Load"] = "Cargar",
     ["Load the position? The game's %1 move is deleted."] =
@@ -42,5 +36,10 @@ return {
     ["Load the position? The game's %1 moves are deleted."] =
         "¿Cargar la posición? Se borran las %1 jugadas de la partida.",
     ["The link has no position to load."] = "El enlace no tiene una posición para cargar.",
+    ["What's new in version %1"] = "Novedades de la versión %1",
+    ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "
+        .. "diagram and then \"Load on the board\"."] =
+        "Cargar un diagrama en el tablero: en los libros cuyos diagramas enlazan a lichess, "
+        .. "toca el diagrama y luego \"Cargar en el tablero\".",
     ["The game is too long for a QR code."] = "La partida es demasiado larga para un código QR.",
 }
