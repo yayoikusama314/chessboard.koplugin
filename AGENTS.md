@@ -126,6 +126,7 @@ PURE LUA (no KOReader; all with tests in spec/)
   model/sizes.lua     the design sizes of the window
   model/export.lua    the game as PGN and as a lichess link
   model/movetext.lua  the moves of a line selected in a book, read to play them
+  model/lichesslink.lua  the position a link of the book to lichess carries
   model/library.lua   saved positions
   model/state.lua     full state of the book, to a plain table and back
   chess/game.lua      game: move tree and cursor
@@ -340,6 +341,10 @@ session:deletion()         -- -> nil (main line) | { text = "Delete the variatio
 session:reset()
 session:loadMoves(text)    -- -> number played | nil, i18n key, move refused as the book writes it
 Session.hasMoves(text)     -- whether a text selected in the book has moves to play
+session:loadLink(url)      -- -> true | nil, i18n key   (a new game from the link's position)
+Session.linkedFen(url)     -- -> the FEN of the position a link to lichess carries | nil
+session:loading()          -- -> nil (no moves) | { text = "Load the position? The game's %1 moves
+                           --      are deleted.", count = 23 }   (the question to ask before loadLink)
 session:resetting()        -- -> nil (no moves) | { text = "Start over? The game's %1 moves are deleted.",
                            --      count = 23 }   (the question to ask before reset)
 session:startEdit()  session:saveEdit()  session:discardEdit()  session:isEditing()
@@ -363,6 +368,16 @@ session:view()
 `view().notation` is the current line around the position shown, up to 40 moves each side, with the marks of `tree.currentLine`. `notationLines` gives the lines the room of the moves shows, `room.rows` of them at most, `room.width` wide: with `room.tree` and variations, the tree of moves (`tree.lines`) in the window of lines that holds the current one (`tree.window`), which stays while the current line is in it (the first line shown is interaction state, not saved, forgotten when a new game starts); else the current line as `notation.lines` fits it, exactly as before variations. `settleLines` moves the window of lines and keeps the lines for the position shown and the room, like the chips; `ui/window.lua` calls it before every repaint it asks for. `notationLines`, called while painting, changes nothing: it gives what was settled, or works the lines out from the window settled last.
 
 `loadMoves` plays the moves of a text selected in the book (E06, the button "Play on the board" of the selection's dialog, shown only when `hasMoves`) from the position shown, as if played by hand, all or none: a move that is not legal or is ambiguous refuses them all, named with its number ("4…Re3"); so does a first move marked as the side not to move. The number is not checked.
+
+`loadLink` starts a new game from the position a link of the book carries to lichess (E07, the button "Load on the board" first in KOReader's dialog of an external link, shown only when `linkedFen` gives one), as saving the editor does, with the board seen from the side to move; it ends an edit and a pending promotion. When the game has moves, the button asks first with `loading`, as the trash can does with `resetting` (a `ConfirmBox` with Cancel and Load); either way the window opens on the position.
+
+**`model/lichesslink.lua`**
+
+```lua
+LichessLink.fen(url)         -- -> the FEN as rules.toFen writes it | nil
+```
+
+Links of lichess's analysis board and editor with a position in their path (`/analysis/<fen>`, `/analysis/standard/<fen>`, `/editor/<fen>`), with `http` or `https`, with or without `www.`; the FEN's spaces as `_`, `+` or `%20`; what follows `?` or `#` left out. A FEN with only its first fields is White to move, with no castling and no en passant. A position that does not pass `rules.validate` is none.
 
 **`model/movetext.lua`**
 
@@ -484,6 +499,7 @@ chessboard.koplugin/
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
              preferences.lua  tips.lua  export.lua  movetext.lua  settings.lua
+             lichesslink.lua
   ui/        window.lua  board.lua  notation.lua  theme.lua  readerarea.lua  settings.lua
   assets/    pieces/merida/*.svg   icons/*.svg
   l10n/      es.lua
