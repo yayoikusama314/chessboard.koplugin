@@ -126,7 +126,7 @@ PURE LUA (no KOReader; all with tests in spec/)
   model/sizes.lua     the design sizes of the window
   model/export.lua    the game as PGN and as a lichess link
   model/movetext.lua  the moves of a line selected in a book, read to play them
-  model/lichesslink.lua  the position a link of the book to lichess carries
+  model/lichesslink.lua  the position or game a link of the book to lichess carries
   model/library.lua   saved positions
   model/state.lua     full state of the book, to a plain table and back
   chess/game.lua      game: move tree and cursor
@@ -341,8 +341,8 @@ session:deletion()         -- -> nil (main line) | { text = "Delete the variatio
 session:reset()
 session:loadMoves(text)    -- -> number played | nil, i18n key, move refused as the book writes it
 Session.hasMoves(text)     -- whether a text selected in the book has moves to play
-session:loadLink(url)      -- -> true | nil, i18n key   (a new game from the link's position)
-Session.linkedFen(url)     -- -> the FEN of the position a link to lichess carries | nil
+session:loadLink(url)      -- -> true | nil, i18n key   (a new game from what the link carries)
+Session.hasPosition(url)   -- whether a link of the book carries to lichess a position or a game
 session:loading()          -- -> nil (no moves) | { text = "Load the position? The game's %1 moves
                            --      are deleted.", count = 23 }   (the question to ask before loadLink)
 session:resetting()        -- -> nil (no moves) | { text = "Start over? The game's %1 moves are deleted.",
@@ -369,15 +369,16 @@ session:view()
 
 `loadMoves` plays the moves of a text selected in the book (E06, the button "Play on the board" of the selection's dialog, shown only when `hasMoves`) from the position shown, as if played by hand, all or none: a move that is not legal or is ambiguous refuses them all, named with its number ("4…Re3"); so does a first move marked as the side not to move. The number is not checked.
 
-`loadLink` starts a new game from the position a link of the book carries to lichess (E07, the button "Load on the board" first in KOReader's dialog of an external link, shown only when `linkedFen` gives one), as saving the editor does, with the board seen from the side to move; it ends an edit and a pending promotion. When the game has moves, the button asks first with `loading`, as the trash can does with `resetting` (a `ConfirmBox` with Cancel and Load); either way the window opens on the position.
+`loadLink` starts a new game from what a link of the book carries to lichess (E07, the button "Load on the board" first in KOReader's dialog of an external link, shown only when `hasPosition`), as saving the editor does: a position, or a game's moves played from their start and the position of the link shown, with the board seen as lichess shows it; it ends an edit and a pending promotion. When the game has moves, the button asks first with `loading`, as the trash can does with `resetting` (a `ConfirmBox` with Cancel and Load); either way the window opens on the position.
 
 **`model/lichesslink.lua`**
 
 ```lua
-LichessLink.fen(url)         -- -> the FEN as rules.toFen writes it | nil
+LichessLink.read(url)        -- -> nil | { start = FEN as rules.toFen writes it, moves = { move, ... },
+                             --      shown = how many moves lead to the position shown, color }
 ```
 
-Links of lichess's analysis board and editor with a position in their path (`/analysis/<fen>`, `/analysis/standard/<fen>`, `/editor/<fen>`), with `http` or `https`, with or without `www.`; the FEN's spaces as `_`, `+` or `%20`; what follows `?` or `#` left out. A FEN with only its first fields is White to move, with no castling and no en passant. A position that does not pass `rules.validate` is none.
+A position in the path of lichess's analysis board and editor (`/analysis/<fen>`, `/analysis/standard/<fen>`, `/editor/<fen>`), the FEN's spaces as `_`, `+` or `%20`; a FEN with only its first fields is White to move, with no castling and no en passant. A game as PGN in `/analysis/pgn/<pgn>`, as `model/export.lua` writes it and as chess-viewer's PDFs link every move: its start from a `FEN` header, the usual one without, every move legal, `#<ply>` (counted as lichess counts it, `Export.ply`) the position shown, all its moves without it. With `http` or `https`, with or without `www.`. `color` is the side at the bottom: `?color=black` or `white`, else the side to move of a position and White for a game, as lichess shows them. A position that does not pass `rules.validate`, or a move that is not legal, is none.
 
 **`model/movetext.lua`**
 
