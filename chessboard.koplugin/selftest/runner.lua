@@ -258,6 +258,7 @@ local SCENARIOS = {
     pgn = require("selftest/pgn"),
     tip = require("selftest/tip"),
     overlay = require("selftest/overlay"),
+    link = require("selftest/link"),
 }
 
 function SelfTest.start(plugin)
