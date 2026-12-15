@@ -174,14 +174,14 @@ function ChessBoard:addToHighlightDialog()
     end)
 end
 
--- A button in the dialog of a link of the book, that loads the position it carries to lichess on
--- the board; only for such links. The name sorts it before KOReader's own buttons.
+-- A button in the dialog of a link of the book, that loads on the board the position or the game it
+-- carries to lichess; only for such links. The name sorts it before KOReader's own buttons.
 function ChessBoard:addToExternalLinkDialog()
     self.ui.link:addToExternalLinkDialog("05_chessboard_position", function(link, url)
         return {
             text = I18n.t("Load on the board"),
             show_in_dialog_func = function()
-                return Session.linkedFen(url) ~= nil
+                return Session.hasPosition(url)
             end,
             callback = function()
                 UIManager:close(link.external_link_dialog)

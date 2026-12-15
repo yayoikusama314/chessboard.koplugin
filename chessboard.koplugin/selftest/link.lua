@@ -1,13 +1,14 @@
--- The self-test scenario link (see selftest/runner.lua): the position of a diagram that links to
--- lichess is loaded on the board from the dialog of its link (E07). It finds a diagram with Black
--- to move, taps it, and loads it with the window closed; then, with a move played, asks first,
--- Cancel keeping the game and Load replacing it. It works in an EPUB and in a PDF.
+-- The self-test scenario link (see selftest/runner.lua): what a diagram's link to lichess carries
+-- is loaded on the board from the dialog of the link (E07). It finds a diagram seen from Black's
+-- side, taps it, and loads it with the window closed; then, with a move played, asks first, Cancel
+-- keeping the game and Load replacing it. It works in an EPUB and in a PDF, with links that carry
+-- a position (Nunn's book) or the moves of a game.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local Helpers = require("selftest/helpers")
 local I18n = require("i18n")
+local LichessLink = require("model/lichesslink")
 local Rules = require("chess/rules")
-local Session = require("model/session")
 
 local answer_dialog = Helpers.answerDialog
 local dialog_button = Helpers.dialogButton
@@ -22,8 +23,8 @@ local GRID = 8
 local PAGES = 40
 
 local function is_wanted(url)
-    local fen = Session.linkedFen(url)
-    return fen ~= nil and Rules.turn(assert(Rules.fromFen(fen))) == "b"
+    local linked = LichessLink.read(url)
+    return linked ~= nil and linked.color == "b"
 end
 
 -- The link at a point of the screen, as the reader would follow it on a tap there.
@@ -67,10 +68,17 @@ local function goto_diagram(ui)
     end
 end
 
+-- Whether the session's game is the one a link carries, at the position it shows.
+local function is_loaded(session, linked)
+    local data = session.game:line()
+    return data.start == linked.start and #data.moves == #linked.moves
+        and data.cursor == linked.shown
+end
+
 local function link(t, plugin)
     local ui, session = plugin.ui, plugin.session
     local steps, step = new_steps(plugin)
-    local url, point, fen
+    local url, point, linked
     -- Two steps: the diagram is tapped, and the button of its link's dialog.
     local function load_diagram(shot)
         step(function()
@@ -85,31 +93,32 @@ local function link(t, plugin)
     end
     step(function()
         url, point = goto_diagram(ui)
-        t:check("a tap on a diagram follows its link to a position with Black to move",
+        t:check("a tap on a diagram follows its link to a position seen from Black's side",
             point ~= nil, url)
-        fen = Session.linkedFen(url)
+        linked = LichessLink.read(url)
     end)
     load_diagram("dialog")
     step(function()
         t:shot("loaded")
-        t:check("the window opens on the diagram's position, a new game, Black at the bottom",
-            plugin.layout:isOpen() and session.game:startFen() == fen
-            and session.game:size() == 0 and session:flipped(), session.game:startFen())
+        t:check("the window opens on the link's position, a new game, Black at the bottom",
+            plugin.layout:isOpen() and is_loaded(session, linked) and session:flipped(),
+            session.game:startFen())
+        session.game:toEnd()
         assert(session.game:play(Rules.legalMoves(session.game:position())[1]))
         plugin:toggle()
     end)
     load_diagram("again")
     step(function()
         t:shot("asked")
+        local loading = session:loading()
         t:check("with a move played, it asks first",
-            top_widget().text == I18n.template(
-                I18n.t("Load the position? The game's %1 move is deleted."), 1),
+            top_widget().text == I18n.template(I18n.t(loading.text), loading.count),
             top_widget().text)
         answer_dialog(t, "Cancel")
     end)
     step(function()
         t:check("Cancel keeps the game, the window closed",
-            session.game:size() == 1 and not plugin.layout:isOpen())
+            session.game:size() == #linked.moves + 1 and not plugin.layout:isOpen())
     end)
     load_diagram("again_to_load")
     step(function()
@@ -117,9 +126,8 @@ local function link(t, plugin)
     end)
     step(function()
         t:shot("reloaded")
-        t:check("Load replaces the game with the diagram's position",
-            plugin.layout:isOpen() and session.game:size() == 0
-            and session.game:startFen() == fen)
+        t:check("Load replaces the game with the link's",
+            plugin.layout:isOpen() and is_loaded(session, linked))
     end)
     return steps
 end
