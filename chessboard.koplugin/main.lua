@@ -129,6 +129,7 @@ function ChessBoard:onReaderReady()
     end
     self.ui:registerTouchZones(zones)
     self:addToHighlightDialog()
+    self:addToExternalLinkDialog()
     if os.getenv("CHESSBOARD_SELFTEST") then
         -- A tip would cover what the scenarios tap: only the scenario tip shows them.
         self.hides_tips = true
@@ -168,6 +169,23 @@ function ChessBoard:addToHighlightDialog()
                 local text = highlight.selected_text.text
                 highlight:onClose()
                 self:guard("moves", self.window.loadMoves, self.window, text)
+            end,
+        }
+    end)
+end
+
+-- A button in the dialog of a link of the book, that loads the position it carries to lichess on
+-- the board; only for such links. The name sorts it before KOReader's own buttons.
+function ChessBoard:addToExternalLinkDialog()
+    self.ui.link:addToExternalLinkDialog("05_chessboard_position", function(link, url)
+        return {
+            text = I18n.t("Load on the board"),
+            show_in_dialog_func = function()
+                return Session.linkedFen(url) ~= nil
+            end,
+            callback = function()
+                UIManager:close(link.external_link_dialog)
+                self:guard("link", self.window.loadLink, self.window, url)
             end,
         }
     end)

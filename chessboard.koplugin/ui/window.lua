@@ -162,15 +162,20 @@ local function show_qr(self)
         or InfoMessage:new{ text = I18n.t(err) })
 end
 
+-- After loading into the board from the book: the window opens, showing it, when it loaded;
+-- else a message says why, err the i18n key with %1 for what.
+local function open_or_tell(self, loaded, err, what)
+    if loaded then
+        self:setOpen(true)
+    else
+        UIManager:show(InfoMessage:new{ text = I18n.template(err, what) })
+    end
+end
+
 -- Plays on the board the moves of a text selected in the book and opens the window on the
 -- position after them; or says why none was played.
 function Window:loadMoves(text)
-    local played, err, refused = self.session:loadMoves(text)
-    if played then
-        self:setOpen(true)
-    else
-        UIManager:show(InfoMessage:new{ text = I18n.template(err, refused) })
-    end
+    open_or_tell(self, self.session:loadMoves(text))
 end
 
 -- Repaints the window when a tap changed what it shows.
@@ -216,6 +221,19 @@ local function reset(self)
         return start_over(self)
     end
     ask_before(self, I18n.template(resetting.text, resetting.count), "reset", start_over)
+end
+
+-- Starts a new game from the position a link of the book carries to lichess and opens the window
+-- on it; asks first when that deletes moves, saying how many.
+function Window:loadLink(url)
+    local function load_position(window)
+        open_or_tell(window, window.session:loadLink(url))
+    end
+    local loading = self.session:loading()
+    if not loading then
+        return load_position(self)
+    end
+    ask_before(self, I18n.template(loading.text, loading.count), "link", load_position, "Load")
 end
 
 -- Takes up the settings saved: the margins at the edges of the screen, the window repainted and the

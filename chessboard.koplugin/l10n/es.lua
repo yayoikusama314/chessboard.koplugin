@@ -35,5 +35,12 @@ return {
         "Tip: jugar una línea del libro\n\n"
         .. "Selecciona las jugadas en el texto y toca \"Jugar en el tablero\". Funciona en "
         .. "libros EPUB, y en PDF o DjVu con capa de texto.",
+    ["Load on the board"] = "Cargar en el tablero",
+    ["Load"] = "Cargar",
+    ["Load the position? The game's %1 move is deleted."] =
+        "¿Cargar la posición? Se borra %1 jugada de la partida.",
+    ["Load the position? The game's %1 moves are deleted."] =
+        "¿Cargar la posición? Se borran las %1 jugadas de la partida.",
+    ["The link has no position to load."] = "El enlace no tiene una posición para cargar.",
     ["The game is too long for a QR code."] = "La partida es demasiado larga para un código QR.",
 }
