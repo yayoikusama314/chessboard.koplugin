@@ -2,6 +2,7 @@
 -- it with a second tap, and the marks that go with that.
 local Editor = require("model/editor")
 local Export = require("model/export")
+local LichessLink = require("model/lichesslink")
 local Movetext = require("model/movetext")
 local Rules = require("chess/rules")
 local Scoresheet = require("model/scoresheet")
@@ -82,6 +83,13 @@ end
 local function moved(self, shows_chips)
     forget_choice(self)
     self.sheet:moved(shows_chips)
+end
+
+-- Starts a new game from a FEN (the usual start when nil), valid: no selection, no chips.
+local function start_game(self, fen)
+    assert(self.game:reset(fen))
+    moved(self, false)
+    self.sheet:started()
 end
 
 local function play(self, move)
@@ -228,8 +236,7 @@ function Session:saveEdit()
     end
     end_edit(self)
     if editor:isChanged() then
-        assert(self.game:reset(Rules.toFen(assert(editor:result()))))
-        self.sheet:started()
+        start_game(self, Rules.toFen(assert(editor:result())))
     end
     return true
 end
@@ -320,19 +327,21 @@ local function is_fresh(self)
         and not self.pending
 end
 
--- The question to ask before reset, as deletion words its own: text, the i18n key, with %1 for
--- count, how many moves reset deletes, those of every variation included, in the singular or the
--- plural. Nil when the game has no moves: then reset deletes none, and does not ask.
-function Session:resetting()
+-- The question to ask before an action that drops the game, as deletion words its own: text, the
+-- i18n key, one or many by count, how many moves go, those of every variation included, for %1.
+-- Nil when the game has no moves: then none go, and nothing is asked.
+local function dropping_game(self, one, many)
     local count = self.game:size()
     if count == 0 then
         return nil
     end
-    return {
-        text = count == 1 and "Start over? The game's %1 move is deleted."
-            or "Start over? The game's %1 moves are deleted.",
-        count = count,
-    }
+    return { text = count == 1 and one or many, count = count }
+end
+
+-- The question to ask before reset (see dropping_game).
+function Session:resetting()
+    return dropping_game(self, "Start over? The game's %1 move is deleted.",
+        "Start over? The game's %1 moves are deleted.")
 end
 
 -- Starts again from the usual start position, dropping every move, the selection and a pending
@@ -341,9 +350,32 @@ function Session:reset()
     if is_fresh(self) then
         return false
     end
-    assert(self.game:reset())
-    moved(self, false)
-    self.sheet:started()
+    start_game(self)
+    return true
+end
+
+-- The FEN of the position a link of the book carries to lichess, nil when it carries none (see
+-- model/lichesslink.lua).
+function Session.linkedFen(url)
+    return LichessLink.fen(url)
+end
+
+-- The question to ask before loadLink (see dropping_game).
+function Session:loading()
+    return dropping_game(self, "Load the position? The game's %1 move is deleted.",
+        "Load the position? The game's %1 moves are deleted.")
+end
+
+-- Starts a new game from the position a link to lichess carries, as saving an edit does, the board
+-- seen from the side to move. True; or nil and the i18n key of why, when the link carries none.
+function Session:loadLink(url)
+    local fen = LichessLink.fen(url)
+    if not fen then
+        return nil, "The link has no position to load."
+    end
+    self:interrupt()
+    start_game(self, fen)
+    self.is_flipped = Rules.turn(self.game:position()) == "b"
     return true
 end
 
