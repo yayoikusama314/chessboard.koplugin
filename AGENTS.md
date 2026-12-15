@@ -113,7 +113,7 @@ PURE LUA (no KOReader; all with tests in spec/)
                       line with its marks
   model/chips.lua     the chips of a fork: which show, in rows, and where
   model/preferences.lua  the choices kept across books, to a plain table and back
-  model/tips.lua      the tips shown once: the next to show, those seen
+  model/news.lua      what each version brings: the news not seen yet, the last seen
   model/settings.lua  the settings screen: its list, stepped, written, saved
   model/editor.lua    editing session: tool, place, erase, turn,
                       castling inference, validation
@@ -391,17 +391,18 @@ movetext.moves(position, reads)  -- -> { move, ... } | nil, the read that names 
 
 `read` leaves out move numbers, words that are not moves, and what lies between parentheses, brackets or braces; a number marks White's move and an ellipsis Black's, and the moves after a marked one take turns. Figurines become letters, castling with zeros is read. A move without its piece letter (a figurine printed as a picture) is read as a pawn's when one fits, else as the one piece's that fits.
 
-**`model/tips.lua`**
+**`model/news.lua`**
 
 ```lua
-Tips.PLAY_MOVES               -- the names of the tips
-Tips.new()                    tips:use(names)   -- names: a list of tips:seen
-tips:next()                   -- -> nil (all seen) | { name, text = i18n key }
-tips:dismiss(name)            -- -> whether it was not seen before
-tips:seen()                   -- -> the names seen, sorted
+News.new(version, releases)   -- the version installed, as _meta.lua gives it; releases for the specs
+news:use(seen)                -- seen: the version news:seen gave
+news:pending()                -- -> nil (nothing new) | { version = the one installed,
+                              --      items = { i18n key, ... } }   (newest first)
+news:dismiss()                -- -> whether it was not seen before
+news:seen()                   -- -> the last version whose news were seen | nil
 ```
 
-A tip shows once, on opening the board from the menu, a fresh install too: a `ConfirmBox` with only "Got it", not dismissed by a tap outside it; the button saves it as seen in the preferences file at once (`Preferences.of`/`apply` carry the names under `tips`). The self-test never shows one by itself.
+`model/news.lua` lists, newest first, the features and changes of each version; the news of the next release are added there as its features are done. They show once, on opening the board from the menu, after installing or updating: a `ConfirmBox` with "What's new in version 0.22.0" above a list of them, and only "Got it", not dismissed by a tap outside it; the button saves the version as seen in the preferences file at once (`Preferences.of`/`apply` carry it under `news`). An update shows the news of every version after the one seen, up to the one installed; a fresh install only those of the one installed; a version with none shows nothing. Versions compare by their numbers. The self-test never shows them by itself (scenario `news`).
 
 **`model/scoresheet.lua`**
 
@@ -499,7 +500,7 @@ chessboard.koplugin/
   chess/     rules.lua  game.lua  LICENSE-GPL-3.0
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
-             preferences.lua  tips.lua  export.lua  movetext.lua  settings.lua
+             preferences.lua  news.lua  export.lua  movetext.lua  settings.lua
              lichesslink.lua
   ui/        window.lua  board.lua  notation.lua  theme.lua  readerarea.lua  settings.lua
   assets/    pieces/merida/*.svg   icons/*.svg
@@ -604,5 +605,5 @@ The only drag, moving the window, starts with `touch` and follows with `pan` and
 1. Every test in `spec/` passes, not just the new ones.
 2. The interface test passes in portrait (632×840) and landscape (`EMULATE_READER_W=840 EMULATE_READER_H=632`).
 3. If there are local docs, mark the story in the status table of `docs/stories.md` and update `docs/development.md`.
-4. If what the user sees changed, update the `README.md` and the `version` in `_meta.lua`.
+4. If what the user sees changed, update the `README.md` and the `version` in `_meta.lua`, and add what is new to the news of that version in `model/news.lua`, with its Spanish translation.
 5. Report: what you did, the test output, and what was left unverified.
