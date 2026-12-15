@@ -354,10 +354,10 @@ function Session:reset()
     return true
 end
 
--- The FEN of the position a link of the book carries to lichess, nil when it carries none (see
+-- Whether a link of the book carries to lichess a position or a game to load (see
 -- model/lichesslink.lua).
-function Session.linkedFen(url)
-    return LichessLink.fen(url)
+function Session.hasPosition(url)
+    return LichessLink.read(url) ~= nil
 end
 
 -- The question to ask before loadLink (see dropping_game).
@@ -366,16 +366,24 @@ function Session:loading()
         "Load the position? The game's %1 moves are deleted.")
 end
 
--- Starts a new game from the position a link to lichess carries, as saving an edit does, the board
--- seen from the side to move. True; or nil and the i18n key of why, when the link carries none.
+-- Starts a new game from what a link to lichess carries, as saving an edit does: its position, or
+-- its moves played from their start, the position shown the link's, and the board seen as lichess
+-- shows it. True; or nil and the i18n key of why, when the link carries neither.
 function Session:loadLink(url)
-    local fen = LichessLink.fen(url)
-    if not fen then
+    local linked = LichessLink.read(url)
+    if not linked then
         return nil, "The link has no position to load."
     end
     self:interrupt()
-    start_game(self, fen)
-    self.is_flipped = Rules.turn(self.game:position()) == "b"
+    start_game(self, linked.start)
+    for _, move in ipairs(linked.moves) do
+        assert(self.game:play(move))
+    end
+    for _ = linked.shown + 1, #linked.moves do
+        self.game:back()
+    end
+    moved(self, false)
+    self.is_flipped = linked.color == "b"
     return true
 end
 

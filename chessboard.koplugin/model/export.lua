@@ -82,8 +82,9 @@ local function as_path(text)
     end))
 end
 
--- The ply of the current position counted from the usual start position, as lichess counts it.
-local function ply(start, cursor)
+-- The ply of the position cursor moves after a start position, counted from the usual start
+-- position, as lichess counts it.
+function Export.ply(start, cursor)
     local position = assert(Rules.fromFen(start))
     return (position.fullmove - 1) * 2 + (position.turn == "b" and 1 or 0) + cursor
 end
@@ -93,7 +94,7 @@ end
 function Export.lichessUrl(game, max)
     local moves, data = line(game)
     local url = Export.LICHESS .. as_path(pgn_of(data.start, moves, false))
-        .. "#" .. ply(data.start, data.cursor)
+        .. "#" .. Export.ply(data.start, data.cursor)
     if #url > max then
         return nil, "The game is too long for a QR code."
     end
