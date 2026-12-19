@@ -13,6 +13,8 @@ local RELEASES = {
                 .. "button with the books opens the list.",
             "Open the book again and the board is as you left it.",
             "Dark mode is now in the settings.",
+            "Lines selected in the book play in more cases: a variation by itself, comments in "
+                .. "between, and more ways of writing the moves.",
             "Load a diagram on the board: in books whose diagrams link to lichess, tap the "
                 .. "diagram and then \"Load on the board\".",
         },
