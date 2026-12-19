@@ -154,11 +154,37 @@ test("a library saved is read back, its names, places and the one on the board",
     local data = library:serialize()
     eq(data.current, 1)
     local again, current = Library.deserialize(data)
-    eq(current, 1)
+    eq(current, 2)
     eq(again:hasCurrent(), false)
     again:open(current)
     eq(again:serialize(), data)
     eq(each(again:list(), "place"), { "xpointer", 30, 10 })
+end)
+
+test("by page, the games of the same one go as they were started, also once saved", function()
+    local library, pages = library_of("c", "a", "b", "a", nil), { a = 5, b = 7, c = 12 }
+    local function by_page(listed)
+        return each(Library.inOrder(listed:list(), Library.BY_PAGE,
+            function(place) return pages[place] end), "id")
+    end
+    eq(each(Library.inOrder(library:list(), Library.RECENT), "id"), { 4, 3, 2, 1 })
+    eq(by_page(library), { 2, 4, 3, 1 })
+    library:open(2)
+    library:open(4)
+    eq(by_page(library), { 2, 4, 3, 1 })
+    local again = Library.deserialize(library:serialize())
+    eq(by_page(again), { 2, 4, 3, 1 })
+    again:start(Games.of(nil, "d2d4"):serialize(), false)
+    eq(by_page(again), { 2, 4, 3, 1, 5 })
+end)
+
+test("a game saved with no id, or with that of another, gets one after the others", function()
+    local game = Games.of(nil, "e2e4"):serialize()
+    local library, current = Library.deserialize({ current = 1,
+        games = { { game = game }, { id = 7, game = game }, { id = 7, game = game },
+            { id = 1.5, game = game } } })
+    eq(each(library:list(), "id"), { 8, 7, 9, 10 })
+    eq(current, 8)
 end)
 
 test("what is not understood of a library saved is left out", function()
@@ -170,6 +196,16 @@ test("what is not understood of a library saved is left out", function()
     eq(Library.deserialize({}):list(), {})
     eq(Library.deserialize({ games = "x" }):list(), {})
 end)
+
+test("the order of the list is one of the two there are, the last game first until chosen",
+    function()
+        local session = new_session()
+        eq(session:gamesOrder(), Library.RECENT)
+        eq({ session:setGamesOrder("name"), session:setGamesOrder(nil) }, { false, false })
+        eq(session:setGamesOrder(Library.BY_PAGE), true)
+        eq(session:setGamesOrder(Library.BY_PAGE), false)
+        eq(session:gamesOrder(), Library.BY_PAGE)
+    end)
 
 -- The session -------------------------------------------------------------------------------------
 

@@ -13,10 +13,10 @@ local Session = {}
 Session.__index = Session
 
 -- sheet: the moves of the game as the window shows them (model/scoresheet.lua). library: the games
--- of the book (model/library.lua), none yet.
+-- of the book (model/library.lua), none yet. games_order: the one they are listed in.
 function Session.new(game)
     return setmetatable({ game = game, sheet = Scoresheet.new(game), library = Library.new(),
-        is_flipped = false, is_dark = false }, Session)
+        games_order = Library.RECENT, is_flipped = false, is_dark = false }, Session)
 end
 
 -- Draws the window dark (true) or light (false). Returns whether it changed.
@@ -371,6 +371,20 @@ end
 function Session:games()
     keep_game(self)
     return self.library:list()
+end
+
+-- Lists the games in an order, Library.RECENT or Library.BY_PAGE; another value changes nothing.
+-- Returns whether it changed.
+function Session:setGamesOrder(order)
+    if order ~= Library.RECENT and order ~= Library.BY_PAGE or order == self.games_order then
+        return false
+    end
+    self.games_order = order
+    return true
+end
+
+function Session:gamesOrder()
+    return self.games_order
 end
 
 -- How a game of the book starts (see Library:opening).

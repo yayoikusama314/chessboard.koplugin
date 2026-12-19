@@ -15,7 +15,7 @@ local MIN_TOUCH = 39
 local function games(count)
     local list = {}
     for i = 1, count do
-        list[i] = { id = i, count = i }
+        list[i] = { id = i, count = i, place = -i }
     end
     return list
 end
@@ -23,7 +23,8 @@ end
 local function list_of(count, size)
     size = size or Splits.PORTRAIT
     return GameList.new{ screen_w = size[1], screen_h = size[2],
-        scale = Layout.scaleFor(size[1], size[2]), sizes = SIZES.games, games = games(count) }
+        scale = Layout.scaleFor(size[1], size[2]), sizes = SIZES.games, games = games(count),
+        order = Library.RECENT, page_of = function(place) return place end }
 end
 
 local function shown_ids(list)
@@ -68,6 +69,25 @@ test("with fewer games the page shown is one there still is", function()
     eq({ list.page, #list:cards() }, { 1, 2 })
 end)
 
+test("in another order the games start from the first page, and stay in it", function()
+    local list = list_of(30)
+    list:turn(1)
+    list:setOrder(Library.BY_PAGE, games(30))
+    eq({ list.page, shown_ids(list)[1], shown_ids(list)[2] }, { 1, 30, 29 })
+    list:setGames(games(29))
+    eq(shown_ids(list)[1], 29)
+    list:setOrder(Library.RECENT, games(29))
+    eq(shown_ids(list)[1], 1)
+end)
+
+test("the card of the order chosen is on its button", function()
+    local list = list_of(3)
+    for _, order in ipairs({ Library.BY_PAGE, Library.RECENT }) do
+        list:setOrder(order, games(3))
+        assert(contains(list:rects().orders[order], list:rects().chosen), order)
+    end
+end)
+
 test("on every screen the cards and the buttons are on it, apart and big enough", function()
     for _, size in ipairs(Splits.SWEEP) do
         local where = size[1] .. "x" .. size[2]
@@ -77,6 +97,10 @@ test("on every screen the cards and the buttons are on it, apart and big enough"
             local rects = list:rects()
             for _, id in ipairs({ "close", "new", "back", "forward" }) do
                 taps[#taps + 1] = rects[id]
+            end
+            for _, rect in pairs(rects.orders) do
+                taps[#taps + 1] = rect
+                assert(not overlap(rect, rects.title) and rects.title.w > 0, where .. " title")
             end
             for _, card in ipairs(list:cards()) do
                 taps[#taps + 1] = card.card
@@ -101,6 +125,9 @@ test("a tap finds the buttons, a game and its three dots", function()
     local rects, card = list:rects(), list:cards()[2]
     for _, id in ipairs({ "close", "new", "back", "forward" }) do
         eq(list:hit(center(rects[id])), { button = id })
+    end
+    for order, rect in pairs(rects.orders) do
+        eq(list:hit(center(rect)), { order = order })
     end
     eq(list:hit(center(card.title)), { game = card.game, menu = false })
     eq(list:hit(center(card.menu)), { game = card.game, menu = true })

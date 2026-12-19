@@ -38,6 +38,8 @@ local Sizes = {
         pad = 18,   -- room at the sides of a card
         edge = 8,   -- room above and under its two lines
         menu = 50,  -- width of its button with three dots
+        order = 46, -- width of each button that chooses the order of the games
+        order_inset = 10, -- from the top and the bottom of the title to the card of the one chosen
         mark = 4,   -- width of the bar that marks the game on the board
         mark_inset = 12, -- from the top and the bottom of its card to that bar
     },

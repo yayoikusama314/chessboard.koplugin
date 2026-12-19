@@ -7,7 +7,12 @@ local Rules = require("chess/rules")
 local Library = {}
 Library.__index = Library
 
--- entries: the games, each { id, game, flipped, place, name }. current: the one on the board, nil
+-- The orders the games can be listed in: the last started or opened first, or by the page where
+-- each was started.
+Library.RECENT, Library.BY_PAGE = "recent", "page"
+
+-- entries: the games, each { id, game, flipped, place, name }; ids go up as games are started, and
+-- are saved with them. current: the one on the board, nil
 -- while the game there is none to keep (see Library.isBlank).
 function Library.new()
     return setmetatable({ entries = {}, current = nil, last_id = 0 }, Library)
@@ -120,6 +125,27 @@ function Library:list()
     return list
 end
 
+-- The games of a list of Library:list in an order. page_of gives the number of the page of a place.
+-- By page, those of the same one go as they were started, which nothing changes, and those with no
+-- place go last.
+function Library.inOrder(list, order, page_of)
+    if order ~= Library.BY_PAGE then
+        return list
+    end
+    local sorted, pages = {}, {}
+    for i, game in ipairs(list) do
+        sorted[i] = game
+        pages[game] = game.place and page_of(game.place) or math.huge
+    end
+    table.sort(sorted, function(a, b)
+        if pages[a] ~= pages[b] then
+            return pages[a] < pages[b]
+        end
+        return a.id < b.id
+    end)
+    return sorted
+end
+
 -- How a game starts: { moves = the first ones of its main line, count at most, each as
 -- game:lastMove gives it, numbered = whether to write move numbers (only from the usual start),
 -- turn = the side to move at its start, more = whether the line goes on }; no moves when the game
@@ -133,13 +159,13 @@ function Library:opening(id, count)
         turn = game and Rules.turn(game:position()) or "w", more = #data.moves > count }
 end
 
--- A plain table to save: games, each { game, flipped, place, name }, and current, the number of
+-- A plain table to save: games, each { id, game, flipped, place, name }, and current, the number of
 -- the one on the board.
 function Library:serialize()
     local data = { games = {} }
     for i, entry in ipairs(self.entries) do
-        data.games[i] = { game = entry.game, flipped = entry.flipped, place = entry.place,
-            name = entry.name }
+        data.games[i] = { id = entry.id, game = entry.game, flipped = entry.flipped,
+            place = entry.place, name = entry.name }
         if entry == self.current then
             data.current = i
         end
@@ -153,22 +179,41 @@ local function is_game(game)
     return type(game) == "table" and type(game.start) == "string" and type(game.moves) == "table"
 end
 
+-- Whether a value saved is an id no game of a library has yet.
+local function is_free_id(library, id)
+    if type(id) ~= "number" or id < 1 or id % 1 ~= 0 then
+        return false
+    end
+    for _, entry in ipairs(library.entries) do
+        if entry.id == id then
+            return false
+        end
+    end
+    return true
+end
+
 -- The library a table of Library:serialize stands for, none of its games on the board yet, and the
--- id of the one that was, or nil. What is not understood is left out.
+-- id of the one that was, or nil. What is not understood is left out; a game with no id of its own
+-- gets one after the others.
 function Library.deserialize(data)
-    local library, current = Library.new(), nil
+    local library, on_board = Library.new(), nil
     for i, saved in ipairs(type(data.games) == "table" and data.games or {}) do
         if type(saved) == "table" and is_game(saved.game) then
-            local entry = { id = new_id(library), game = saved.game,
+            local entry = { id = is_free_id(library, saved.id) and saved.id or nil,
+                game = saved.game,
                 flipped = saved.flipped == true, place = saved.place,
                 name = type(saved.name) == "string" and saved.name or nil }
             library.entries[#library.entries + 1] = entry
+            library.last_id = math.max(library.last_id, entry.id or 0)
             if i == data.current then
-                current = entry.id
+                on_board = entry
             end
         end
     end
-    return library, current
+    for _, entry in ipairs(library.entries) do
+        entry.id = entry.id or new_id(library)
+    end
+    return library, on_board and on_board.id
 end
 
 return Library

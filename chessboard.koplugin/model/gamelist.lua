@@ -1,6 +1,7 @@
 -- The screen with the games of the book: where its title, its cards and its buttons go, which games
 -- each page has, and what a tap finds. Plain numbers: ui/games.lua paints it.
 local Layout = require("model/layout")
+local Library = require("model/library")
 local Notation = require("model/notation")
 local Rect = require("model/rect")
 
@@ -9,14 +10,19 @@ GameList.__index = GameList
 
 local ELLIPSIS = { kind = "text", text = "…" }
 
--- games: as Session:games gives them. scale: Layout.scaleFor the screen; sizes: the design pixels
--- of the screen (games in model/sizes.lua).
+-- The orders of the games that have a button, from the left.
+local ORDERS = { Library.RECENT, Library.BY_PAGE }
+
+-- games: as Session:games gives them. order, page_of: how they are listed (Library.inOrder).
+-- scale: Layout.scaleFor the screen; sizes: the design pixels of the screen (games in
+-- model/sizes.lua).
 function GameList.new(args)
     local px = {}
     for name, size in pairs(args.sizes) do
         px[name] = Layout.px(size, args.scale)
     end
-    local self = setmetatable({ w = args.screen_w, h = args.screen_h, px = px, page = 1 }, GameList)
+    local self = setmetatable({ w = args.screen_w, h = args.screen_h, px = px, page = 1,
+        order = args.order, page_of = args.page_of }, GameList)
     self:setGames(args.games)
     return self
 end
@@ -35,12 +41,18 @@ end
 -- Takes the games to show, keeping the page while there is one. The pages have their buttons at the
 -- foot only when the games do not fit in one.
 function GameList:setGames(games)
-    self.games = games
+    self.games = Library.inOrder(games, self.order, self.page_of)
     self.per_page = cards_to(self, self.h)
     if #games > self.per_page then
         self.per_page = cards_to(self, self.h - self.px.bar)
     end
     self.page = Rect.clamp(self.page, 1, self:pages())
+end
+
+-- Takes the games to show in another order, from the first page.
+function GameList:setOrder(order, games)
+    self.order, self.page = order, 1
+    self:setGames(games)
 end
 
 function GameList:pages()
@@ -86,14 +98,32 @@ function GameList:cards()
     return cards
 end
 
--- The rest of the screen: title and close, at the top; new, the card that starts a new game; empty,
--- the room for what is said when there are no games; and, when there is more than one page, back,
--- pages and forward at the foot.
+-- Where the buttons that choose the order go, by order, side by side on the left of close; and the
+-- card of the one chosen, lower than its button.
+local function order_rects(self, close)
+    local px, orders = self.px, {}
+    for i, order in ipairs(ORDERS) do
+        orders[order] = { x = close.x - (#ORDERS - i + 1) * px.order, y = 0, w = px.order,
+            h = px.bar }
+    end
+    local chosen = orders[self.order]
+    return orders, Rect.band(chosen, px.order_inset, px.bar - px.order_inset)
+end
+
+-- The rest of the screen: title, orders, the button of each order of the games, chosen, the card
+-- of that of the one they are in, and close, at the top; new, the card that starts a new game;
+-- empty, the room for what is said when there are no games; and, when there is more than one page,
+-- back, pages and forward at the foot.
 function GameList:rects()
     local px, w = self.px, self.w
+    local close = { x = w - px.side - px.menu, y = 0, w = px.menu, h = px.bar }
+    local orders, chosen = order_rects(self, close)
+    local title_x = px.side + px.pad
     local rects = {
-        title = { x = px.side + px.pad, y = 0, h = px.bar, w = w - 2 * px.side - px.pad - px.menu },
-        close = { x = w - px.side - px.menu, y = 0, w = px.menu, h = px.bar },
+        title = { x = title_x, y = 0, h = px.bar, w = orders[ORDERS[1]].x - px.gap - title_x },
+        orders = orders,
+        chosen = chosen,
+        close = close,
         new = { x = px.side, y = px.bar, w = w - 2 * px.side, h = px.new },
     }
     if #self.games == 0 then
@@ -109,13 +139,19 @@ function GameList:rects()
     return rects
 end
 
--- What a tap at x, y finds: nil, { button = "close" | "new" | "back" | "forward" }, or a game:
--- { game = as given, menu = whether on its three dots }.
+-- What a tap at x, y finds: nil, { button = "close" | "new" | "back" | "forward" },
+-- { order = the one its button chooses }, or a game: { game = as given, menu = whether on its three
+-- dots }.
 function GameList:hit(x, y)
     local rects = self:rects()
     for _, id in ipairs({ "close", "new", "back", "forward" }) do
         if rects[id] and Rect.hasPoint(rects[id], x, y) then
             return { button = id }
+        end
+    end
+    for order, rect in pairs(rects.orders) do
+        if Rect.hasPoint(rect, x, y) then
+            return { order = order }
         end
     end
     for _, card in ipairs(self:cards()) do

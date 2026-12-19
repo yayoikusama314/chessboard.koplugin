@@ -30,6 +30,7 @@ local function chosen()
     layout:swapSplit()
     layout:moveDivider(-60)
     session:setDark(true)
+    session:setGamesOrder("page")
     return layout, session
 end
 
@@ -47,6 +48,7 @@ test("the preferences of a new window: floating, the book first, no edges kept, 
         window = { split = false, text_first = true, text_share = 0.5,
             square_share = layout:squareSize() / PORTRAIT[1], edges = { top = 0, bottom = 0 } },
         dark = false,
+        games_order = "recent",
     })
 end)
 
@@ -60,7 +62,7 @@ test("the choices saved are taken up again, by a new layout and session", functi
     eq(again:textLength(), layout:textLength())
     eq({ again:edges() }, { 30, 45 })
     eq(again:rects().window, layout:rects().window)
-    eq(dark:isDark(), true)
+    eq({ dark:isDark(), dark:gamesOrder() }, { true, "page" })
 end)
 
 test("edges saved that are not whole pixels, 0 or more, are left as they were", function()
@@ -114,6 +116,7 @@ end)
 
 test("choices not understood are left as they are", function()
     local layout, session = applied({ version = Preferences.VERSION, dark = "yes",
+        games_order = "name",
         window = { split = 1, text_first = "no", text_share = 3, square_share = -1 } })
     eq(Preferences.of(layout, session), Preferences.of(new_layout(PORTRAIT), new_session()))
 end)
