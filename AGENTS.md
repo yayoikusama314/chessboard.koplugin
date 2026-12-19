@@ -83,7 +83,7 @@ Code can be brought from other plugins if its license is compatible and the main
 
 ### Layers
 
-Some modules are still planned: `ui/editor.lua` (today the editor is painted by `ui/window.lua`), `store.lua`, `model/library.lua` and `model/state.lua`.
+One module is still planned: `ui/editor.lua` (today the editor is painted by `ui/window.lua`).
 
 ```
 DEPENDS ON KOREADER (no automated tests; checked with screenshots)
@@ -93,6 +93,7 @@ DEPENDS ON KOREADER (no automated tests; checked with screenshots)
   ui/board.lua        paints board, pieces and marks
   ui/notation.lua     paints the strip of moves
   ui/settings.lua     the settings screen: paints the list of model/settings.lua
+  ui/games.lua        the screen with the games of the book: paints model/gamelist.lua
   ui/editor.lua       paints the editor palette and tools
   ui/theme.lua        drawing sizes, grays, piece and icon cache
   store.lua           reads and writes the document settings
@@ -127,8 +128,9 @@ PURE LUA (no KOReader; all with tests in spec/)
   model/export.lua    the game as PGN and as a lichess link
   model/movetext.lua  the moves of a line selected in a book, read to play them
   model/lichesslink.lua  the position or game a link of the book to lichess carries
-  model/library.lua   saved positions
-  model/state.lua     full state of the book, to a plain table and back
+  model/library.lua   the games of the book, as they were left, and the one on the board
+  model/gamelist.lua  the screen with the games of the book: geometry, pages, taps
+  model/state.lua     what is kept with each book, to a plain table and back
   chess/game.lua      game: move tree and cursor
   chess/rules.lua     position, legal moves, FEN, notation
 ```
@@ -232,14 +234,13 @@ layout:chips()             -- -> { { index, rect }, ... }   (those that fit; nev
 layout:moveTo(x, y)        layout:resize(steps)   layout:canResize(steps)
 layout:minimize()  layout:restore()  layout:mode()   -- -> changed; "minimized" | "normal"
 layout:setFooter(height)   -- the reader's status bar at the bottom, 0 hidden; -> the window moved
-layout:maximize()          -- planned (H06)
+layout:reopen(mode)        -- the window of a book opened again, as layout:mode() gave it; -> opened
 layout:setOpen(boolean)    layout:isOpen()
 layout:buttons()           layout:button(id)  layout:buttonRect(id)
 layout:showRow(name)       layout:shownRow()
 layout:startDrag(x, y, flipped, locked)       layout:pressedButton()   layout:isHidden()
 layout:squareSize()        layout.labelSquares(flipped)
 layout:dirtyRect(previous_rects)
-layout:serialize()         layout.deserialize(table, screen)
 layout:preferences()       layout:usePreferences(table)   -- the choices kept across books
 layout:setDrawer(open)     layout:isDrawerOpen()          -- split, the buttons behind the dots
 layout:setEdges(top, bottom)   layout:edges()   -- pixels kept free at the screen's edges, split
@@ -253,11 +254,11 @@ layout:movesRoom()         -- -> nil | { rect = <rects().notation>, line = heigh
 - `sizes` carries design pixels defined in `model/sizes.lua` (`Theme.SIZES` in `ui/`), and `scale` is `layout.scaleFor` the screen: `row`, `button`, `border`, `margin`, `min_square`, `size_step`, `notation` (height of the move strip; 0 or nothing, no strip), `spacing` (gap between the board and a row that takes the place of the strip; split, on both sides of the room beside the board, next to the board and next to the edge of the screen), `divider`, `split_button`, `split_cell` (comfortable side of a split button), `split_room` (least room beside the split board in portrait), `split_least`, `chip` (height of a row of chips, split), `chip_pad` (least room on each side of a chip's text) and `minimized` (side of the tile of the window minimized; a row when nothing).
 - The window shows one button row at a time, by name (`"main"`, `"size"`, the editor's). A button can open another row instead of acting (`opens`); `"back"` opens the main one; opening or closing the window goes back to the main one. To add a row, declare it in `model/rows.lua` with the button that opens it. A row can have top buttons, in the place of the move strip.
 - Buttons are laid out like a CSS flex row: if they don't fit at their size, they all shrink equally.
-- Main row, from the left: eye (while the finger is on it the window is hidden: `isHidden`), move (the only place from which a drag moves the window), minimize and more; on the right, undo (takes back the last move of the line), fork (back to the last fork), backward and forward. Held down, the arrows go to the start and the end of the current line. The more row, floating, in two rows of buttons with no strip of moves (`above`, `rows.lines`): above, edit (the pencil), reset (trash can), cut (deletes a variation), QR, dark and settings (the gear); below, back, flip, size and split, close on the right. The icons of the main row floating are a little bigger than the others.
+- Main row, from the left: eye (while the finger is on it the window is hidden: `isHidden`), move (the only place from which a drag moves the window), minimize and more; on the right, undo (takes back the last move of the line), fork (back to the last fork), backward and forward. Held down, the arrows go to the start and the end of the current line. The more row, floating, in two rows of buttons with no strip of moves (`above`, `rows.lines`): above, edit (the pencil), reset (trash can), cut (deletes a variation), QR, games (the list of the games of the book) and settings (the gear); below, back, flip, size and split, close on the right. The icons of the main row floating are a little bigger than the others.
 - Split, the board's part keeps free the pixels of `setEdges` (real pixels of the screen, saved with the preferences, 0 by default) at the edges of the screen it touches, for what another plugin paints there, such as Bookends' status line: in portrait the bottom one with the book first and the top one with it second, in landscape both; the book's part does not. `ui/readerarea.lua` paints those bands (`freeRects`) the page's white before the reader paints, so that the other plugin paints over a clean page. Floating, they change nothing but the place of the window minimized. The gear (settings) is in the more row floating, and in the drawer split, the last by priority.
 - At a fork (more than one continuation of the position shown), its continuations show as chips (`setChips`, `chips`; `ui/window.lua` gives them before every repaint it asks for, with the lines): floating, in one row in the place of the move strip, unless the row shown has top buttons; split, in rows as high as a button between the moves and the grid, on the grid's columns, as many as fit while a line of moves stays (one row, as low as a line of moves, when no line stays). The chips of a row are as wide; those that do not fit are left out, never the current one.
-- Split, the main row is by priority (`model/split.lua`): as many buttons as fit at a comfortable size, in whole rows at the foot of the room beside the board, fork and the arrows at the right end of the bottom row; when not all fit, the last cell has three dots (`open_drawer`) that open a drawer with the rest right above the grid, and turn into back (`close_drawer`); while it is open the moves and the chips do not show (`rects().notation`, `rects().chips` and `movesRoom()` are nil), and closing it shows them as before. The moves and the chips above the grid are as wide as it. The editor's row split uses the same grid but hides none of its buttons: rows for all of them, cells from their most (`split_button`) down, at the foot of the room, read as a palette from the top left (color, the pieces, back, clear, erase, save), row by row downwards, the row not full at the bottom from the left. While the board is bigger than at the default split (the book at `Split.TEXT_SHARE`), a grid keeps at least the columns it has there, its cells smaller, down to `split_least`; more columns than fit at that leave the rest to the drawer. Each split row says in `model/rows.lua` which order it takes (`order`). Split, the board is as big as fits beside the least room for the buttons and the moves (`Split.leastRoom`), with `spacing` on both its sides: `split_room` across in portrait (two columns of 75); a row of comfortable cells, the gap and one line of moves in landscape. On a screen too small for both, the board keeps its least size and the room gets what is left. The divider stops where the board stops growing: the board's part is never longer, along the split, than the biggest board with its coordinates, the borders and the divider, so at that limit the board fills its part; the limit is the screen's, the same whatever row shows.
-- Minimize (issue #2), floating and open only, takes the window down to one button, `restore`, in the bottom right corner of the screen (`Floating.minimized`), drawn as a tile with a thin black frame and a knight (black on the light look, white on the dark one), with no window frame: `rects()` has only `window`, `inner` and `buttons`, all that tile, and a tap on it brings the window back where it was and as big. The tile is dragged as the window is by its move button (`startDrag`, `pressedButton` gives `restore`, its frame thickens while held), stays where it is let go, kept on the screen, minimized again too, until the screen turns; let go with the finger still on it, held or not, it is a tap. It keeps above the most of the reader's status bar (`setFooter`, followed on `ReaderFooterVisibilityChange` and on minimizing) and the bottom edge of `setEdges`, the only use of the edges floating. Taps elsewhere are the reader's. Closing, opening or splitting shows it whole; it is not saved. Minimizing repaints with `ui`, restoring with `flashui`.
+- Split, the main row is by priority (`model/split.lua`): as many buttons as fit at a comfortable size, in whole rows at the foot of the room beside the board, fork and the arrows at the right end of the bottom row, games next to fork (`beside`: on its left, or right above it when fork is at the left edge); when not all fit, the last cell has three dots (`open_drawer`) that open a drawer with the rest right above the grid, and turn into back (`close_drawer`); while it is open the moves and the chips do not show (`rects().notation`, `rects().chips` and `movesRoom()` are nil), and closing it shows them as before. The moves and the chips above the grid are as wide as it. The editor's row split uses the same grid but hides none of its buttons: rows for all of them, cells from their most (`split_button`) down, at the foot of the room, read as a palette from the top left (color, the pieces, back, clear, erase, save), row by row downwards, the row not full at the bottom from the left. While the board is bigger than at the default split (the book at `Split.TEXT_SHARE`), a grid keeps at least the columns it has there, its cells smaller, down to `split_least`; more columns than fit at that leave the rest to the drawer. Each split row says in `model/rows.lua` which order it takes (`order`). Split, the board is as big as fits beside the least room for the buttons and the moves (`Split.leastRoom`), with `spacing` on both its sides: `split_room` across in portrait (two columns of 75); a row of comfortable cells, the gap and one line of moves in landscape. On a screen too small for both, the board keeps its least size and the room gets what is left. The divider stops where the board stops growing: the board's part is never longer, along the split, than the biggest board with its coordinates, the borders and the divider, so at that limit the board fills its part; the limit is the screen's, the same whatever row shows.
+- Minimize (issue #2), floating and open only, takes the window down to one button, `restore`, in the bottom right corner of the screen (`Floating.minimized`), drawn as a tile with a thin black frame and a knight (black on the light look, white on the dark one), with no window frame: `rects()` has only `window`, `inner` and `buttons`, all that tile, and a tap on it brings the window back where it was and as big. The tile is dragged as the window is by its move button (`startDrag`, `pressedButton` gives `restore`, its frame thickens while held), stays where it is let go, kept on the screen, minimized again too, until the screen turns; let go with the finger still on it, held or not, it is a tap. It keeps above the most of the reader's status bar (`setFooter`, followed on `ReaderFooterVisibilityChange` and on minimizing) and the bottom edge of `setEdges`, the only use of the edges floating. Taps elsewhere are the reader's. Closing, opening or splitting shows it whole; it is saved with the book, but not its place. Minimizing repaints with `ui`, restoring with `flashui`.
 - A button that would do nothing comes with `enabled = false`, and `hit` treats it like the row between buttons (`{ zone = "button" }` without `button`). `hit` counts the thin window border as part of the neighboring zone; with the window closed it returns `nil`.
 
 **`model/rows.lua`**
@@ -268,7 +269,7 @@ rows.MINIMIZE  rows.RESTORE
 rows.floating(name)   -- -> nil | { left = { id, ... }, right = { id, ... }, upper = { id, ... } | nil,
                       --      above = { id, ... } | nil }
 rows.split(name)      -- -> nil (not shown split) | { ids = { id, ... }, navigation = { id, ... }, all,
-                      --      order = split.BY_PRIORITY | split.READING }
+                      --      beside = id | nil, order = split.BY_PRIORITY | split.READING }
 rows.count(name)      -- -> buttons of the row under the board, the upper ones included
 rows.lines(name)      -- -> rows of buttons under the board: 2 with above buttons, else 1
 rows.isUpper(name, id)   rows.openedBy(id)   -- -> row name | nil   rows.resizeSteps(id)   -- -> -1 | 1 | nil
@@ -316,11 +317,11 @@ split.rects{ screen_w, screen_h, px, text_first, text, count, navigation, all, d
 split.priorityGrid(room, px, count, navigation, all, columns)   -- columns: the least kept
    -- -> { columns, rows, w, h, left, right, bottom, shown, hidden, drawer_rows }
 split.cell(grid, column, row)                -- row 1 at the bottom; rows above it are the drawer's
-split.arrange(grid, ids, navigation, order)  -- -> { shown = { { id, column, row }, ... }, more?, drawer }
+split.arrange(grid, ids, navigation, order, beside)  -- -> { shown = { { id, column, row }, ... }, more?, drawer }
 split.travel(screen_w, screen_h, from_x, from_y, to_x, to_y)   -- how far the divider moved
 ```
 
-`model/layout.lua` keeps what `rects` gives until its state changes. `arrange` by priority puts navigation at the right end of the bottom row and the rest from the bottom up; `READING`, only for a grid that hides none and has no navigation, from the top left, row by row down, in as few rows as it takes at the foot of the grid. `text` is the book's room along the split, kept within `textLimits`; the board is as big as fits beside `leastRoom`. `edges` (from `split.edges`; none when nil) takes the pixels kept free off the screen the split has: along it, its length and the book's share are those of the screen without them.
+`model/layout.lua` keeps what `rects` gives until its state changes. `arrange` by priority puts navigation at the right end of the bottom row, `beside` in the cell next to it and the rest from the bottom up; `READING`, only for a grid that hides none and has no navigation, from the top left, row by row down, in as few rows as it takes at the foot of the grid. `text` is the book's room along the split, kept within `textLimits`; the board is as big as fits beside `leastRoom`. `edges` (from `split.edges`; none when nil) takes the pixels kept free off the screen the split has: along it, its length and the book's share are those of the screen without them.
 
 **`model/sizes.lua`**
 
@@ -343,10 +344,14 @@ session:loadMoves(text)    -- -> number played | nil, i18n key, move refused as 
 Session.hasMoves(text)     -- whether a text selected in the book has moves to play
 session:loadLink(url)      -- -> true | nil, i18n key   (a new game from what the link carries)
 Session.hasPosition(url)   -- whether a link of the book carries to lichess a position or a game
-session:loading()          -- -> nil (no moves) | { text = "Load the position? The game's %1 moves
-                           --      are deleted.", count = 23 }   (the question to ask before loadLink)
-session:resetting()        -- -> nil (no moves) | { text = "Start over? The game's %1 moves are deleted.",
-                           --      count = 23 }   (the question to ask before reset)
+session:notePlace(place_of)   -- after every change: lists a game just started, at place_of()
+session:games()            -- -> <library:list()>, the one on the board as it is now
+session:opening(id, count)   -- -> <library:opening>
+session:openGame(id)       -- -> true | nil, i18n key   (the one on the board stays in the list)
+session:renameGame(id, name)   session:deleteGame(id)   -- -> whether the name, the board changed
+Session.deletingGame(count)   -- -> i18n key of the question, %1 the name and %2 count
+session:setDark(dark)      session:isDark()   -- -> whether it changed
+session:serialize()        session:restore(table)   -- <library:serialize()> + flipped
 session:startEdit()  session:saveEdit()  session:discardEdit()  session:isEditing()
 session:discarding()       -- -> nil (nothing to drop) | { text = "Discard the position set up?" }
 session:clearBoard()  session:toggleColor()  session:choosePiece(letter)  session:chooseEraser()
@@ -363,13 +368,15 @@ session:view()
    --   buttons = { backward = true, forward = false, fork = false, cut = false, ... } }
 ```
 
-`deletion` words the question the cut button asks before `deleteVariation`: `text` is the i18n key, singular or plural by `count` (every move deleting it deletes), and `moves` its first three moves along its main line as the lichess PGN writes them, with an ellipsis when there are more; `ui/` fills `%1` and `%2` with `I18n.template`. `resetting` words the question the trash can of the main row asks before `reset`, the same way, with `count` every move of the game; with no moves there is none, and the trash can starts over at once. Both questions are a KOReader `ConfirmBox` with Cancel and Delete; Cancel changes and repaints nothing. The editor's trash can (`clearBoard`) does not ask. `navigate` clears the selection and any pending promotion. The chips of a fork show when it is reached going on (forward, a move, a chip, the fork button, a cut), not going back (backward, held or not), so that stepping back does not look like a call to choose; they stay as they are until the position changes. On a fork with its chips hidden, `navigate("fork")` shows them without moving; otherwise it goes to the fork behind. Whether they show is not saved: a session given a game on a fork shows none. While a promotion is pending, the choices are queen, knight, rook and bishop, in the file of the promotion square toward the center; a tap elsewhere (or outside the board) cancels it, and meanwhile the window does not move. The editor edits the starting position: it starts from the visible position; its color button sets both the piece color and the side to move, and alone shows the color chosen: the piece buttons always show White's pieces (`view().tool_pieces`), whatever the color, and a tap on a square puts one of the color chosen, or takes away the very piece chosen; `clearBoard` sets the starting position and, if already there, empties the board; `saveEdit` (the check mark) starts a new game only if the position changed, and refuses an invalid one, so that editing goes on (`view().buttons.save` is false); `discardEdit` (back, and closing the window or splitting it while editing) leaves the game and its line as they were; back asks first, with `discarding`, when the position was changed (a `ConfirmBox` with Cancel and Discard). While editing, the notation carries no moves.
+`deletion` words the question the cut button asks before `deleteVariation`: `text` is the i18n key, singular or plural by `count` (every move deleting it deletes), and `moves` its first three moves along its main line as the lichess PGN writes them, with an ellipsis when there are more; `ui/` fills `%1` and `%2` with `I18n.template`. The question is a KOReader `ConfirmBox` with Cancel and Delete; Cancel changes and repaints nothing. The trash can of the main row (`reset`) asks nothing, as the game it clears stays in the list of the book; nor does the editor's (`clearBoard`). `navigate` clears the selection and any pending promotion. The chips of a fork show when it is reached going on (forward, a move, a chip, the fork button, a cut), not going back (backward, held or not), so that stepping back does not look like a call to choose; they stay as they are until the position changes. On a fork with its chips hidden, `navigate("fork")` shows them without moving; otherwise it goes to the fork behind. Whether they show is not saved: a session given a game on a fork shows none. While a promotion is pending, the choices are queen, knight, rook and bishop, in the file of the promotion square toward the center; a tap elsewhere (or outside the board) cancels it, and meanwhile the window does not move. The editor edits the starting position: it starts from the visible position; its color button sets both the piece color and the side to move, and alone shows the color chosen: the piece buttons always show White's pieces (`view().tool_pieces`), whatever the color, and a tap on a square puts one of the color chosen, or takes away the very piece chosen; `clearBoard` sets the starting position and, if already there, empties the board; `saveEdit` (the check mark) starts a new game only if the position changed, and refuses an invalid one, so that editing goes on (`view().buttons.save` is false); `discardEdit` (back, and closing the window or splitting it while editing) leaves the game and its line as they were; back asks first, with `discarding`, when the position was changed (a `ConfirmBox` with Cancel and Discard). While editing, the notation carries no moves.
 
 `view().notation` is the current line around the position shown, up to 40 moves each side, with the marks of `tree.currentLine`. `notationLines` gives the lines the room of the moves shows, `room.rows` of them at most, `room.width` wide: with `room.tree` and variations, the tree of moves (`tree.lines`) in the window of lines that holds the current one (`tree.window`), which stays while the current line is in it (the first line shown is interaction state, not saved, forgotten when a new game starts); else the current line as `notation.lines` fits it, exactly as before variations. `settleLines` moves the window of lines and keeps the lines for the position shown and the room, like the chips; `ui/window.lua` calls it before every repaint it asks for. `notationLines`, called while painting, changes nothing: it gives what was settled, or works the lines out from the window settled last.
 
 `loadMoves` plays the moves of a text selected in the book (E06, the button "Play on the board" of the selection's dialog, shown only when `hasMoves`) from the position shown, as if played by hand, all or none: a move that is not legal or is ambiguous refuses them all, named with its number ("4…Re3"); so does a first move marked as the side not to move. The number is not checked.
 
-`loadLink` starts a new game from what a link of the book carries to lichess (E07, the button "Load on the board" first in KOReader's dialog of an external link, shown only when `hasPosition`), as saving the editor does: a position, or a game's moves played from their start and the position of the link shown, with the board seen as lichess shows it; it ends an edit and a pending promotion. When the game has moves, the button asks first with `loading`, as the trash can does with `resetting` (a `ConfirmBox` with Cancel and Load); either way the window opens on the position.
+`loadLink` starts a new game from what a link of the book carries to lichess (E07, the button "Load on the board" first in KOReader's dialog of an external link, shown only when `hasPosition`), as saving the editor does: a position, or a game's moves played from their start and the position of the link shown, with the board seen as lichess shows it; it ends an edit and a pending promotion. It asks nothing, as the game on the board stays in the list of the book; the window opens on the position.
+
+The games of the book (H12) are saved by themselves; there is no save action. The session owns a `library`: every new game (`reset`, `loadLink`, `saveEdit` with a position changed, a game opened) first keeps the one on the board there. A game is listed as soon as it has a move or does not start from the usual position (`notePlace`, which `ui/window.lua` calls before every repaint, notes then the place of the book); one left blank, unless named, leaves the list. Opening a game shows it as it was left, with its side at the bottom, its chips hidden, and puts it first. Deleting the one on the board leaves the usual start.
 
 **`model/lichesslink.lua`**
 
@@ -420,18 +427,20 @@ The session owns one and asks it for what `session:chips`, `view().notation`, `s
 **`model/settings.lua`**
 
 ```lua
-Settings.TOP_EDGE  Settings.BOTTOM_EDGE      -- the names of the settings
+Settings.DARK  Settings.TOP_EDGE  Settings.BOTTOM_EDGE      -- the names of the settings
 Settings.STEP  Settings.BIG_STEP  Settings.NOT_A_NUMBER
-Settings.new(screen_w, screen_h, top, bottom)   -- with the edges kept now (layout:edges())
-settings:rows()               -- -> { { name, label = i18n key, unit, value, less, more }, ... }
+Settings.new(screen_w, screen_h, top, bottom, dark)   -- as they are now (layout:edges(), isDark())
+settings:rows()               -- -> { { name, label = i18n key, value, switch = true }
+                              --      | { name, label, unit, value, less, more }, ... }
+settings:toggle(name)         -- a switch; -> true
 settings:step(name, steps, big)   -- -> whether it changed   (within its limits)
 settings:write(name, text)    -- -> whether it changed | nil, NOT_A_NUMBER, least, most
-settings:reset()              -- the default values (0); -> whether any changed
+settings:reset()              -- the default values (light, 0); -> whether any changed
 settings:isChanged()          settings:values()   -- -> { name = value }
 settings:save()               -- -> the values; they are the ones saved now
 ```
 
-The settings screen (the gear of the more row) is a KOReader dialog: a row for each setting, its label, then -, the value and +; held, - and + take a big step; the value, tapped, opens the keyboard to write it. Under the list: Default values; Cancel and Save, enabled when something changed. Save takes the values up at once (`layout:setEdges`) and writes the preferences file. An edge keeps at most a quarter of the short side of the screen.
+The settings screen (the gear of the more row) is a KOReader dialog: a row for each setting, its label, then, for a switch (dark mode), a button that says On or Off, and for a number -, the value and +; held, - and + take a big step; the value, tapped, opens the keyboard to write it. Under the list: Default values; Cancel and Save, enabled when something changed. Save takes the values up at once (`session:setDark`, `layout:setEdges`) and writes the preferences file. An edge keeps at most a quarter of the short side of the screen.
 
 **`model/editor.lua`**
 
@@ -483,26 +492,58 @@ chips.place(fit, block, edge)                 -- -> { { index, rect }, ... }
 
 `fit` shows every chip if they fit in `most_rows` rows `room` wide, all as wide as the widest needs; else as many as fit, in order, with `current` among them. Rows are as even as can be, the top ones full. `place` lays them in `block` in rows of the same height, each row from the left; `edge(j)` gives the x of the left edge of column `j + 1` of chips, and without it the columns share the width of the block. Split, a chip spans the fewest columns of the grid of buttons that hold the widest chip, so its edges are those of the cells under it; floating, the chips share the strip.
 
-**`model/library.lua`** and **`model/state.lua`** (planned)
+**`model/library.lua`**
 
 ```lua
-library.new()   library:add(name, fen, page, timestamp)   library:rename(id, name)
-library:remove(id)   library:list()   -- most recent first
-state.new()   state.serialize(state)   state.deserialize(table)   -- -> state, warning | nil
+Library.new()              Library.isBlank(saved_game)   -- the usual start with no moves
+library:hasCurrent()       -- whether the game on the board is in the list
+library:start(game, flipped, place)   -- lists it, first; game as game:serialize() gives it
+library:keep(game, flipped)   -- the one on the board as it is now; a blank one with no name goes
+library:leave()            -- no game of the list is on the board
+library:open(id)           -- -> game, flipped | nil, i18n key   (on the board, and first)
+library:rename(id, name)   library:remove(id)   -- -> changed; whether it was on the board
+library:list()             -- -> { { id, name?, place?, count, current }, ... }
+library:opening(id, count) -- -> { moves = { <game:lastMove()>, ... }, numbered, turn, more }
+library:serialize()        -- -> { games = { { game, flipped, place?, name? }, ... }, current? }
+Library.deserialize(table) -- -> library, id of the one that was on the board | nil
+```
+
+The list goes from the last game started or opened to the first. `place` is a value only `ui/` reads (`ReaderArea:place`, `pageLabel`): the page, or, for the formats laid out again when the font changes, KOReader's xpointer, so that the page shown follows the text. A game with no name is called by its page. The moves of the games saved are read when one is opened, not when the book is.
+
+**`model/gamelist.lua`**
+
+```lua
+GameList.new{ screen_w, screen_h, scale, sizes = <sizes.games>, games = <session:games()> }
+list:setGames(games)       list:pages()   list:turn(pages)   -- -> whether the page changed
+list:cards()               -- -> { { game, card, menu, mark, title, moves }, ... }   of the page
+list:rects()               -- -> { title, close, new, empty?, back?, pages?, forward? }
+list:hit(x, y)             -- -> nil | { button = "close" | "new" | "back" | "forward" }
+                           --    | { game, menu = whether on its three dots }
+GameList.MOST_MOVES        GameList.openingParts(opening, width_of, room)   -- -> <notation.parts>
+```
+
+The screen with the games (the games button, `ui/games.lua`) takes the whole screen and is drawn like the window, light or dark: white cards on the ground of the buttons; first one that starts a new game, then one for each game, with its name, how many moves it has, its first moves with figurines (or whose move it is in a position with none), and a black bar on the left of the one on the board. A tap shows a game; its three dots, or holding it, offer Rename and Delete, which asks. It opens and closes with `flashui`.
+
+**`model/state.lua`**
+
+```lua
+State.of(layout, session)  -- -> { version, session = <session:serialize()>, window = <layout:mode()> | nil }
+State.apply(table, session)   -- -> true, window for layout:reopen | nil, warning
 ```
 
 ### Folder layout
 
 ```
 chessboard.koplugin/
-  _meta.lua  main.lua  i18n.lua  prefsfile.lua
+  _meta.lua  main.lua  i18n.lua  prefsfile.lua  store.lua
   selftest/  runner.lua  helpers.lua  <scenario>.lua
   chess/     rules.lua  game.lua  LICENSE-GPL-3.0
   model/     session.lua  scoresheet.lua  editor.lua  notation.lua  tree.lua  chips.lua
              layout.lua  rows.lua  floating.lua  split.lua  rect.lua  sizes.lua
              preferences.lua  news.lua  export.lua  movetext.lua  settings.lua
-             lichesslink.lua
+             lichesslink.lua  library.lua  gamelist.lua  state.lua
   ui/        window.lua  board.lua  notation.lua  theme.lua  readerarea.lua  settings.lua
+             games.lua  kit.lua
   assets/    pieces/merida/*.svg   icons/*.svg
   l10n/      es.lua
 spec/        run.lua  helper.lua  *_spec.lua  perft/
@@ -516,13 +557,13 @@ One state object per open book; everything drawn comes from it.
 
 | Part | Content | Saved |
 |---|---|---|
-| Game | Starting position (FEN), move tree, cursor | Yes |
+| Games | Of each one, starting position (FEN), move tree, cursor, orientation, name and place of the book; which one is on the board | Yes |
 | Board | Orientation | Yes |
-| Window | Open or closed; normal, minimized or maximized; place and size for portrait and for landscape, as fractions of the screen | Yes |
-| Saved positions | Name, FEN, page and date | Yes |
+| Window | Open, minimized or closed | Yes |
+| Window | Split or floating, sizes, look | In the preferences, common to every book |
 | Interaction | Selection, promotion picker, drag in progress, editing session | No |
 
-Persistence: read on `onReaderReady`, written on `onSaveSettings` and on close, never on every move. If the data is not understood, the default state is used, a warning is logged, and what was saved is not erased until the next write. Preferences that do not belong to a book go in a file of their own in KOReader's settings folder, never in its global settings.
+Persistence: read when the plugin starts with the book, the window opened again once the reader is ready, written on `onSaveSettings`, which KOReader also sends on close, never on every move. If the data is not understood, the default state is used, a warning is logged, and what was saved is not erased until the next write. Preferences that do not belong to a book go in a file of their own in KOReader's settings folder, never in its global settings.
 
 ### Flow of a tap
 
@@ -576,13 +617,13 @@ The only drag, moving the window, starts with `touch` and follows with `pan` and
 - Surfaces of 39 design pixels (7 mm on a 6-inch screen) or more for everything tapped, squares of 29 (5 mm) or more; when a row does not fit, its buttons shrink, never below the room for the gray square of a held button around its icon.
 - Thin borders, no shadows, gradients or textures.
 - A disabled button looks lighter (60 %) and does not respond.
-- Dialogs only to ask for a name, to confirm something that deletes data (a position set up in the editor included), and the settings screen.
+- Dialogs only to ask for a name, to confirm something that deletes data (a position set up in the editor included), the settings screen and the list of games.
 - Texts in KOReader's interface font.
 
 ## Tests
 
 - **Logic.** `spec/*_spec.lua`, run by our own minimal runner `spec/run.lua`. Every public function in `chess/` and `model/` has tests, and every acceptance criterion that describes a behavior has at least one.
-- **Interface.** `selftest/` (`CHESSBOARD_SELFTEST=1`) has named scenarios (`CHESSBOARD_SCENARIO`), one or more per story, each in a file of its own; `selftest/runner.lua` lists them and holds the synthetic gestures, and `selftest/helpers.lua` the steps and checks they share. Each injects gestures, checks the resulting state and leaves `selftest.txt` and screenshots `<scenario>_<v|h>_NN_<step>.png` in `emu-data/chessboard/`. The test does not judge how things look: look at the screenshots.
+- **Interface.** `selftest/` (`CHESSBOARD_SELFTEST=1`) has named scenarios (`CHESSBOARD_SCENARIO`), one or more per story, each in a file of its own; `selftest/runner.lua` lists them and holds the synthetic gestures, and `selftest/helpers.lua` the steps and checks they share. A run starts with nothing kept with the book (`SelfTest.forgetBook`). Each injects gestures, checks the resulting state and leaves `selftest.txt` and screenshots `<scenario>_<v|h>_NN_<step>.png` in `emu-data/chessboard/`. The test does not judge how things look: look at the screenshots.
 - **Sizes.** 632×840 and 840×632 at 150 dpi, with the Nunn EPUB only. A PDF run is added only if the change touches document pagination.
 - **Real Kindle.** What can only be checked on the device (grays, ghosting, speed) is reported as not verified, never as done.
 
