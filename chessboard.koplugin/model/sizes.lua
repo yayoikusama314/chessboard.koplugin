@@ -26,9 +26,21 @@ local Sizes = {
                       -- comfortable one (7 mm)
     chip = 39,      -- height of a row of the chips of a fork, split, as high as a button (E01)
     chip_pad = 8,   -- the least room on each side of the text of a chip, its card's gap included
-    lift = 6,
+    lift = 6,       -- frame of the window while it is held by its move button
     minimized = 54, -- side of the tile the window is minimized to, bigger than a button so that
-                    -- it is easy to hit and to drag (issue #2)       -- frame of the window while it is held by its move button
+                    -- it is easy to hit and to drag (issue #2)
+    games = {       -- the screen with the games of the book (model/gamelist.lua)
+        bar = 60,   -- height of the title at the top and of the pages at the foot
+        side = 12,  -- room between the cards and the sides of the screen
+        new = 52,   -- height of the card that starts a new game
+        card = 70,  -- height of the card of a game
+        gap = 8,    -- between two cards
+        pad = 18,   -- room at the sides of a card
+        edge = 8,   -- room above and under its two lines
+        menu = 50,  -- width of its button with three dots
+        mark = 4,   -- width of the bar that marks the game on the board
+        mark_inset = 12, -- from the top and the bottom of its card to that bar
+    },
 }
 
 return Sizes
