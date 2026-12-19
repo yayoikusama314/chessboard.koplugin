@@ -53,9 +53,9 @@ return {
     ["Open the book again and the board is as you left it."] =
         "Vuelve a abrir el libro y el tablero está como lo dejaste.",
     ["Lines selected in the book play in more cases: a variation by itself, comments in between, "
-        .. "and more ways of writing the moves."] = "Las líneas seleccionadas en el libro se juegan "
-        .. "en más casos: una variante sola, con comentarios en el medio y con más formas de "
-        .. "escribir las jugadas.",
+        .. "and more ways of writing the moves."] =
+        "Las líneas seleccionadas en el libro se juegan en más casos: una variante sola, con "
+        .. "comentarios en el medio y con más formas de escribir las jugadas.",
     ["Dark mode is now in the settings."] = "El modo oscuro ahora está en los ajustes.",
     ["What's new in version %1"] = "Novedades de la versión %1",
     ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "

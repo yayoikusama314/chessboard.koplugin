@@ -280,7 +280,8 @@ local function text_of(sans_played, first_ply, style)
     return table.concat(text)
 end
 
--- A game of random moves: the position before each one, the moves as a book writes them, and as UCI.
+-- A game of random moves: the position before each one, the moves as a book writes them, and as
+-- UCI.
 local function random_game(length)
     local position, positions, written, played = START, {}, {}, {}
     for i = 1, length do

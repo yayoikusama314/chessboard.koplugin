@@ -10,8 +10,8 @@ local Movetext = {}
 
 -- What a book prints for something else, as it is read: the figurines as the letter of their piece
 -- (a pawn has none); the spaces that do not break a line, and quotes, as plain spaces; what has no
--- width as nothing; every dash as "-", the long one, which sets a comment apart, on its own; and the
--- Cyrillic letters that look like those of a square, which some books have among the others.
+-- width as nothing; every dash as "-", the long one, which sets a comment apart, on its own; and
+-- the Cyrillic letters that look like those of a square, which some books have among the others.
 local READ_AS = {
     ["♔"] = "K", ["♕"] = "Q", ["♖"] = "R", ["♗"] = "B", ["♘"] = "N", ["♙"] = "",
     ["♚"] = "K", ["♛"] = "Q", ["♜"] = "R", ["♝"] = "B", ["♞"] = "N", ["♟"] = "",
@@ -110,8 +110,8 @@ local function main_line(text)
     return line
 end
 
--- How a move is written: from one square to another, and short, with a letter for the piece, if any,
--- or two, as in some languages.
+-- How a move is written: from one square to another, and short, with a letter for the piece, if
+-- any, or two, as in some languages.
 local MOVE_FORMS = { "^%u?%l?[a-h][1-8]%-[a-h][1-8]", "^%u?[a-h]?[1-8]?x?[a-h][1-8]",
     "^%u%l[a-h]?[1-8]?x?[a-h][1-8]" }
 
@@ -205,10 +205,10 @@ local function doubtful(line, move, ply)
 end
 
 -- The moves of the line among those of a text, as the comments name others: once one has its
--- number, after some words only the move with the number that follows goes on with the line, and one
--- with another number starts an aside ("but 10...Ne4 11 Be2 was better"), up to the move with the
--- number that follows after words again. When two moves could go on with it, the line ends before
--- them: it is not guessed.
+-- number, after some words only the move with the number that follows goes on with the line, and
+-- one with another number starts an aside ("but 10...Ne4 11 Be2 was better"), up to the move with
+-- the number that follows after words again. When two moves could go on with it, the line ends
+-- before them: it is not guessed.
 local function line_moves(marked)
     local line, next_ply, aside = {}, nil, nil
     for _, move in ipairs(marked) do
