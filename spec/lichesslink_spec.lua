@@ -179,12 +179,3 @@ test("Session: loading a link ends an edit and a pending promotion", function()
     eq(promoting:loadLink(NUNN), true)
     eq(promoting:isPromoting(), false)
 end)
-
-test("Session: the question before loading says how many moves go; none with no moves",
-    function()
-        eq(session_of():loading(), nil)
-        eq(session_of(Games.of(nil, "e2e4")):loading(),
-            { text = "Load the position? The game's %1 move is deleted.", count = 1 })
-        eq(session_of(Games.of(nil, "e2e4", "e7e5")):loading(),
-            { text = "Load the position? The game's %1 moves are deleted.", count = 2 })
-    end)

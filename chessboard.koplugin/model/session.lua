@@ -2,6 +2,8 @@
 -- it with a second tap, and the marks that go with that.
 local Editor = require("model/editor")
 local Export = require("model/export")
+local Game = require("chess/game")
+local Library = require("model/library")
 local LichessLink = require("model/lichesslink")
 local Movetext = require("model/movetext")
 local Rules = require("chess/rules")
@@ -10,16 +12,18 @@ local Scoresheet = require("model/scoresheet")
 local Session = {}
 Session.__index = Session
 
--- sheet: the moves of the game as the window shows them (model/scoresheet.lua).
+-- sheet: the moves of the game as the window shows them (model/scoresheet.lua). library: the games
+-- of the book (model/library.lua), none yet.
 function Session.new(game)
-    return setmetatable({ game = game, sheet = Scoresheet.new(game), is_flipped = false,
-        is_dark = false }, Session)
+    return setmetatable({ game = game, sheet = Scoresheet.new(game), library = Library.new(),
+        is_flipped = false, is_dark = false }, Session)
 end
 
--- Switches between the window drawn light and drawn dark. Returns whether it changed.
-function Session:toggleDark()
-    self.is_dark = not self.is_dark
-    return true
+-- Draws the window dark (true) or light (false). Returns whether it changed.
+function Session:setDark(dark)
+    local changed = dark ~= self.is_dark
+    self.is_dark = dark
+    return changed
 end
 
 function Session:isDark()
@@ -85,8 +89,24 @@ local function moved(self, shows_chips)
     self.sheet:moved(shows_chips)
 end
 
--- Starts a new game from a FEN (the usual start when nil), valid: no selection, no chips.
+-- Whether Black is at the bottom while playing: an edit turns the board only until it ends.
+local function plays_flipped(self)
+    if self.editor then
+        return self.flipped_before_edit
+    end
+    return self.is_flipped
+end
+
+-- Keeps the game on the board in the library as it is now.
+local function keep_game(self)
+    self.library:keep(self.game:serialize(), plays_flipped(self))
+end
+
+-- Starts a new game from a FEN (the usual start when nil), valid: no selection, no chips. The one
+-- on the board stays in the library.
 local function start_game(self, fen)
+    keep_game(self)
+    self.library:leave()
     assert(self.game:reset(fen))
     moved(self, false)
     self.sheet:started()
@@ -241,7 +261,7 @@ function Session:saveEdit()
     return true
 end
 
--- The question to ask before back drops an edit, as resetting words its own: text, the i18n key.
+-- The question to ask before back drops an edit, as deletion words its own: text, the i18n key.
 -- Nil when there is nothing to drop: no edit going, or the position as it was when it started.
 function Session:discarding()
     if not self.editor or not self.editor:isChanged() then
@@ -320,50 +340,114 @@ function Session:interrupt()
     return edited or promoting
 end
 
--- True when a reset would change nothing: the usual start position, no moves, nothing chosen.
-local function is_fresh(self)
-    local saved = self.game:serialize()
-    return saved.start == Rules.START_FEN and #saved.moves == 0 and not self.selected
-        and not self.pending
+-- Whether the game on the board is the usual start with no moves.
+local function is_blank(self)
+    return self.game:size() == 0 and self.game:startFen() == Rules.START_FEN
 end
 
--- The question to ask before an action that drops the game, as deletion words its own: text, the
--- i18n key, one or many by count, how many moves go, those of every variation included, for %1.
--- Nil when the game has no moves: then none go, and nothing is asked.
-local function dropping_game(self, one, many)
-    local count = self.game:size()
-    if count == 0 then
-        return nil
-    end
-    return { text = count == 1 and one or many, count = count }
-end
-
--- The question to ask before reset (see dropping_game).
-function Session:resetting()
-    return dropping_game(self, "Start over? The game's %1 move is deleted.",
-        "Start over? The game's %1 moves are deleted.")
-end
-
--- Starts again from the usual start position, dropping every move, the selection and a pending
--- promotion. Returns whether anything changed.
+-- Starts a new game from the usual start position, dropping the selection and a pending promotion;
+-- the one on the board stays in the library. Returns whether anything changed: not when the board
+-- has the usual start position, no moves and nothing chosen.
 function Session:reset()
-    if is_fresh(self) then
+    if is_blank(self) and not self.selected and not self.pending then
         return false
     end
     start_game(self)
     return true
 end
 
+-- The games of the book --------------------------------------------------------------------------
+
+-- Puts the game on the board in the library as soon as there is something in it to keep, with the
+-- place of the book where it was started: what place_of, only called then, gives. Called after
+-- every change.
+function Session:notePlace(place_of)
+    if not self.library:hasCurrent() and not is_blank(self) then
+        self.library:start(self.game:serialize(), plays_flipped(self), place_of())
+    end
+end
+
+-- The games of the book, the one on the board as it is now (see Library:list).
+function Session:games()
+    keep_game(self)
+    return self.library:list()
+end
+
+-- How a game of the book starts (see Library:opening).
+function Session:opening(id, count)
+    return self.library:opening(id, count)
+end
+
+-- Puts a game of the library on the board: a game, seen from a side.
+local function show_game(self, game, flipped)
+    self.game, self.sheet = game, Scoresheet.new(game)
+    self.is_flipped = flipped
+    moved(self, false)
+end
+
+-- Puts a game of the book on the board as it was left; the one there stays in the library. True;
+-- or nil and the i18n key of why it cannot be read, and nothing changes.
+function Session:openGame(id)
+    self:interrupt()
+    keep_game(self)
+    local game, flipped = self.library:open(id)
+    if not game then
+        return nil, flipped
+    end
+    show_game(self, game, flipped)
+    return true
+end
+
+-- Names a game of the book (see Library:rename). Returns whether it changed.
+function Session:renameGame(id, name)
+    return self.library:rename(id, name)
+end
+
+-- The question to ask before deleting a game of the book with count moves: the i18n key, with %1
+-- for the name of the game and %2 for count.
+function Session.deletingGame(count)
+    if count == 0 then
+        return "Delete the game \"%1\"?"
+    end
+    return count == 1 and "Delete the game \"%1\" (%2 move)?"
+        or "Delete the game \"%1\" (%2 moves)?"
+end
+
+-- Deletes a game of the book. When it is the one on the board, the board goes to the usual start
+-- position. Returns whether the board changed.
+function Session:deleteGame(id)
+    if not self.library:remove(id) then
+        return false
+    end
+    self:interrupt()
+    show_game(self, assert(Game.new()), self.is_flipped)
+    return true
+end
+
+-- A plain table to save with the book: its games (see Library:serialize) and whether the board is
+-- seen from Black's side. An edit going on is not in it.
+function Session:serialize()
+    keep_game(self)
+    local data = self.library:serialize()
+    data.flipped = plays_flipped(self)
+    return data
+end
+
+-- Takes up, on a new session, a table of Session:serialize: the game that was on the board is
+-- there again, when it can be read.
+function Session:restore(data)
+    local library, current = Library.deserialize(data)
+    self.library = library
+    self.is_flipped = data.flipped == true
+    if current then
+        self:openGame(current)
+    end
+end
+
 -- Whether a link of the book carries to lichess a position or a game to load (see
 -- model/lichesslink.lua).
 function Session.hasPosition(url)
     return LichessLink.read(url) ~= nil
-end
-
--- The question to ask before loadLink (see dropping_game).
-function Session:loading()
-    return dropping_game(self, "Load the position? The game's %1 move is deleted.",
-        "Load the position? The game's %1 moves are deleted.")
 end
 
 -- Starts a new game from what a link to lichess carries, as saving an edit does: its position, or

@@ -29,7 +29,7 @@ local function chosen()
     layout:setSplit(true)
     layout:swapSplit()
     layout:moveDivider(-60)
-    session:toggleDark()
+    session:setDark(true)
     return layout, session
 end
 

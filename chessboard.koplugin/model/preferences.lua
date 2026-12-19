@@ -29,8 +29,8 @@ function Preferences.apply(prefs, layout, session, news)
     if type(prefs.window) == "table" then
         layout:usePreferences(prefs.window)
     end
-    if type(prefs.dark) == "boolean" and prefs.dark ~= session:isDark() then
-        session:toggleDark()
+    if type(prefs.dark) == "boolean" then
+        session:setDark(prefs.dark)
     end
     if news then
         news:use(prefs.news)
