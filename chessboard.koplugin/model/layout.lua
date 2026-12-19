@@ -310,6 +310,19 @@ function Layout:minimize()
     return true
 end
 
+-- Opens the window of a book opened again as it was left: "normal" or "minimized", as mode gives
+-- it; anything else leaves it closed. Split, minimized is normal. True when it opened.
+function Layout:reopen(mode)
+    if mode ~= "normal" and mode ~= "minimized" then
+        return false
+    end
+    self:setOpen(true)
+    if mode == "minimized" then
+        self:minimize()
+    end
+    return true
+end
+
 -- Brings the minimized window back. True when it was minimized.
 function Layout:restore()
     if not self.minimized then
@@ -737,7 +750,7 @@ end
 local function split_buttons(self)
     local grid = self:splitRects().grid
     local row = Rows.split(self.row)
-    local placed = Split.arrange(grid, row.ids, row.navigation, row.order)
+    local placed = Split.arrange(grid, row.ids, row.navigation, row.order, row.beside)
     local list = {}
     local function add(id, at)
         add_button(self, list, id, Split.cell(grid, at.column, at.row))
