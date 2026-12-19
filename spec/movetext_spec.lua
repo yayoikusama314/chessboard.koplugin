@@ -183,6 +183,33 @@ test("castling with any dash, captures with a cross or a colon, and promotions",
     eq(sans("12...e1(Q) 13.e8/N dxc1R 14.a8 = Q"), { "e1=Q", "e8=N", "dxc1=R", "a8" })
 end)
 
+test("a pawn's capture written with its files alone is read when one fits", function()
+    local played = "e2e4 d7d5 e4d5 c7c6 d5c6 b7c6"
+    for _, text in ipairs({ "1.e4 d5 2.exd c6 3.dxc bxc", "1.e4 d5 2.e:d! c6 3.d×c+ b:c",
+        "1.e4 d5 2.ed c6 3.dc bc!?" }) do
+        eq({ text, ucis(START, text) }, { text, played })
+    end
+    eq(ucis(assert(Rules.fromFen("4k3/8/8/8/2Pp4/8/8/4K3 b - c3 0 1")), "1...dxc e.p. 2.Kd1"),
+        "d4c3 e1d1")
+    eq(sans("(12...cxd)"), { "cxd" })
+    eq(Session.hasMoves("12...cxd"), true)
+end)
+
+test("a pawn's capture with its files alone is refused when more than one fits, or none", function()
+    local two = assert(Rules.fromFen("4k3/8/8/3p4/2P2p2/3p4/2P5/4K3 w - - 0 1"))
+    eq({ ucis(two, "1.cxd") }, { nil, "1.cxd" })
+    eq({ ucis(START, "1.e4 e5 2.exd") }, { nil, "2.exd" })
+    local last = assert(Rules.fromFen("3r3k/2P5/8/8/8/8/8/4K3 w - - 0 1"))
+    eq(ucis(last, "1.cxd=Q+"), "c7d8q")
+    eq({ ucis(last, "1.cxd") }, { nil, "1.cxd" })
+end)
+
+test("the words that look like a capture without its cross are words in a text", function()
+    eq(sans("12.Nf3 a book by de Groot, ed. 1965 12...Nc6"), { "Nf3", "Nc6" })
+    eq(Session.hasMoves("de Groot, ed. 1965"), false)
+    eq(sans("12.Nf3 ad"), { "Nf3" })
+end)
+
 test("the mark of a novelty is not a promotion", function()
     eq(sans("12.Nf4N Nf8N 13.b5N"), { "Nf4", "Nf8", "b5" })
 end)

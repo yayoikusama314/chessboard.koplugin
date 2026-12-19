@@ -46,15 +46,19 @@ local function normalized(text)
     text = text:gsub("%f[%w]0%-0%-0", "O-O-O"):gsub("%f[%w]0%-0", "O-O")
     text = text:gsub("([%s%.][KQRBN])%s+(x?[a-h][1-8])", "%1%2")
     text = text:gsub("%f[%w]([KQRBNa-h][a-h]?[1-8]?):([a-h][1-8])", "%1x%2")
+    text = text:gsub("%f[%w]([a-h]):([a-h])%f[%W]", "%1x%2")
     text = text:gsub("([a-h][18])%(([QRBN])%)", "%1=%2"):gsub("([a-h][18])/([QRBN])", "%1=%2")
     -- A dash after the number stands for White's move, as an ellipsis does: "12.-Nc6".
     text = text:gsub("%f[%w](%d+)%.?%s*%-+%s*%f[KQRBNOa-h]", "%1...")
     return (text:gsub("%.[%s%.]*%.", " ... "))
 end
 
+-- A pawn's capture written with its files alone, "cxd".
+local SHORT_CAPTURE = "%f[%w][a-h]x[a-h]%f[%W]"
+
 -- Whether a text has any move.
 local function has_moves(text)
-    return text:match("[a-h][1-8]") ~= nil or text:match("O%-O") ~= nil
+    return (text:match("[a-h][1-8]") or text:match("O%-O") or text:match(SHORT_CAPTURE)) ~= nil
 end
 
 -- What a label of an item of a list is, before its parenthesis: "1)", "2a)", "1a12)", "b)".
@@ -128,6 +132,7 @@ local function san_of(word)
     for _, form in ipairs(MOVE_FORMS) do
         san = san or word:match(form)
     end
+    san = san or word:match("^" .. SHORT_CAPTURE)
     if not san then
         return nil
     end
@@ -138,6 +143,7 @@ local function san_of(word)
     end
     san = san:gsub("^P", "")
     local promotion = san:match("^[a-h].*[18]$") and rest:match("^=?([QRBN])")
+        or san:match("^[a-h]x[a-h]$") and rest:match("^=([QRBN])")
     return san .. (promotion and ("=" .. promotion) or "")
 end
 
@@ -153,6 +159,13 @@ end
 -- prose.
 local AFTER_MOVE = { ch = true, dis = true, ep = true }
 
+-- The capture "cd" stands for, "cxd", when a word is one; nil when it is not. Some are words too
+-- ("de", "ed"): only for one right after a number or another move.
+local function bare_capture(word)
+    local from, to = word:match("^([a-h])([a-h])%f[%W]")
+    return from and math.abs(from:byte() - to:byte()) == 1 and from .. "x" .. to or nil
+end
+
 -- The moves of a text, whatever line they are of, each { san, number, color, after_words,
 -- is_other }: number and color as marked right before the move, nil when they are not; after_words,
 -- whether there is prose between the move before and it; is_other, whether its last word is "or".
@@ -160,6 +173,9 @@ local function marked_moves(text)
     local moves, number, color, last_word = {}, nil, nil, nil
     for word in text:gsub("%f[%w](%d+)%.*", " %1 "):gmatch("[^%s,;:]+") do
         local san = san_of(word)
+        if not san and not last_word and (number or color or #moves > 0) then
+            san = bare_capture(word)
+        end
         if word:match("^%d+$") then
             number, color = tonumber(word), "w"
         elseif word == "..." then
@@ -267,10 +283,32 @@ local function piece_move(position, san)
     return found
 end
 
+-- The legal capture of a pawn from a file on another, "cxd" or "cxd=Q"; nil when there is none or
+-- more than one.
+local function short_capture(position, from, to, promotion)
+    local found
+    for _, move in ipairs(Rules.legalMoves(position)) do
+        if Rules.pieceAt(position, move.from):lower() == "p"
+            and Rules.fileOf(move.from) == from:byte() - ("a"):byte() + 1
+            and Rules.fileOf(move.to) == to:byte() - ("a"):byte() + 1
+            and move.promotion == promotion then
+            if found then
+                return nil
+            end
+            found = move
+        end
+    end
+    return found
+end
+
 -- The legal move a move of a book names, or nil, also when it fits more than one. Without a piece
 -- letter and when no pawn move fits, the one piece whose letter makes it legal: a figurine drawn
 -- as a picture leaves no letter.
 function Movetext.parse(position, san)
+    local from, to, promotion = san:match("^([a-h])x([a-h])=?([QRBN]?)$")
+    if from then
+        return short_capture(position, from, to, promotion ~= "" and promotion:lower() or nil)
+    end
     if not san:match("^O") then
         san = san:gsub("%-", "")
     end

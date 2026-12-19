@@ -393,7 +393,7 @@ A position in the path of lichess's analysis board and editor (`/analysis/<fen>`
 ```lua
 movetext.read(text)          -- -> { { san = "Nf3", number = 12 | nil, color = "w" | "b" | nil }, ... }
 movetext.name(read)          -- -> "4…Re3", "5.Rg8", "…Nc6", "Nf3"
-movetext.parse(position, san)    -- -> legal move | nil   (also without its piece letter)
+movetext.parse(position, san)    -- -> legal move | nil   (also without its piece letter, and "cxd")
 movetext.moves(position, reads)  -- -> { move, ... } | nil, the read that names none
 ```
 
