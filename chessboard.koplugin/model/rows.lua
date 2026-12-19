@@ -47,12 +47,13 @@ local OPENS = { size = "size", edit = "edit", more = "more" }
 -- takes the window back over the page. The eye has no page under the board to show, and the
 -- window is moved and sized by the divider. In the main row those that fit at a comfortable size
 -- show, the rest go in a drawer behind the three dots; the editor's shows all its buttons (all).
+-- Close, the last, is at the top right of the drawer, away from the others used while reading.
 -- beside: the one that goes next to the navigation, whatever the grid. order: how they go in the
 -- grid (see Split.arrange), by priority from the bottom, or, for the
 -- editor's palette, read from the top left.
 local SPLIT = {
-    main = { ids = { "forward", "backward", "fork", "undo", "games", "edit", "reset", "cut",
-        "close", "float", "swap", "qr", "flip", "settings" },
+    main = { ids = { "forward", "backward", "fork", "undo", "games", "flip", "reset", "cut",
+        "float", "swap", "edit", "qr", "settings", "close" },
         navigation = { "fork", "backward", "forward" }, beside = "undo",
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,

@@ -11,11 +11,9 @@ local center, contains, overlap = Rects.center, Rects.contains, Rects.overlap
 local ids_of = Rects.buttonIds
 
 local PORTRAIT, LANDSCAPE = Splits.PORTRAIT, Splits.LANDSCAPE
--- The buttons of the main row split, by priority, and those that step along the line: E01 put the
--- fork button third, and cut after reset; undo took the place of flip, which went last;
--- games (H12) goes next to the fork button, and dark became a setting.
-local PRIORITY = { "forward", "backward", "fork", "undo", "games", "edit", "reset", "cut", "close",
-    "float", "swap", "qr", "flip", "settings" }
+-- The buttons of the main row split, by priority, and those that step along the line.
+local PRIORITY = { "forward", "backward", "fork", "undo", "games", "flip", "reset", "cut", "float",
+    "swap", "edit", "qr", "settings", "close" }
 local NAVIGATION = { "fork", "backward", "forward" }
 local DOTS, BACK = "open_drawer", "close_drawer"
 
@@ -214,8 +212,8 @@ test("a grid by priority gets smaller cells where the drawer or a line of moves 
 
 -- The grid in portrait at the default split, closed and with its drawer open.
 local PORTRAIT_CLOSED = { { "undo", "games", DOTS }, { "fork", "backward", "forward" } }
-local PORTRAIT_OPEN = { { "qr", "flip", "settings" }, { "close", "float", "swap" },
-    { "edit", "reset", "cut" }, { "undo", "games", BACK }, { "fork", "backward", "forward" } }
+local PORTRAIT_OPEN = { { "qr", "settings", "close" }, { "float", "swap", "edit" },
+    { "flip", "reset", "cut" }, { "undo", "games", BACK }, { "fork", "backward", "forward" } }
 
 test("at the default split, two rows of three in portrait, one row in landscape", function()
     local closed, open = grids(split(PORTRAIT))
@@ -223,7 +221,7 @@ test("at the default split, two rows of three in portrait, one row in landscape"
     eq(open, PORTRAIT_OPEN)
     closed, open = grids(split(LANDSCAPE))
     eq(closed, { { "games", DOTS, "undo", "fork", "backward", "forward" } })
-    eq(open, { { "qr", "flip", "settings" }, { "edit", "reset", "cut", "close", "float", "swap" },
+    eq(open, { { "qr", "settings", "close" }, { "flip", "reset", "cut", "float", "swap", "edit" },
         { "games", BACK, "undo", "fork", "backward", "forward" } })
 end)
 
@@ -236,10 +234,10 @@ test("the board at its biggest: two rows of three in portrait, as at the default
         eq(closed, PORTRAIT_CLOSED)
         eq(open, PORTRAIT_OPEN)
         closed, open = grids(place_divider(split(LANDSCAPE), "biggest"))
-        eq(closed, { { "games", "edit", "reset", "cut", "close", DOTS, "undo", "fork", "backward",
+        eq(closed, { { "games", "flip", "reset", "cut", "float", DOTS, "undo", "fork", "backward",
             "forward" } })
-        eq(open, { { "float", "swap", "qr", "flip", "settings" }, { "games", "edit", "reset", "cut",
-            "close", BACK, "undo", "fork", "backward", "forward" } })
+        eq(open, { { "swap", "edit", "qr", "settings", "close" }, { "games", "flip", "reset", "cut",
+            "float", BACK, "undo", "fork", "backward", "forward" } })
     end)
 
 -- With the fork button among those that step along the line (E01), the least cells are six: in
@@ -247,10 +245,10 @@ test("the board at its biggest: two rows of three in portrait, as at the default
 test("the board at its smallest: two rows of five in portrait, two of four in landscape",
     function()
         local closed = grids(place_divider(split(PORTRAIT), "smallest"))
-        eq(closed, { { "edit", "reset", "cut", "close", DOTS },
+        eq(closed, { { "flip", "reset", "cut", "float", DOTS },
             { "games", "undo", "fork", "backward", "forward" } })
         closed = grids(place_divider(split(LANDSCAPE), "smallest"))
-        eq(closed, { { "games", "edit", "reset", DOTS },
+        eq(closed, { { "games", "flip", "reset", DOTS },
             { "undo", "fork", "backward", "forward" } })
     end)
 
@@ -562,6 +560,17 @@ local function assert_places(layout, where)
     end
 end
 
+-- The drawer open has, at its top right, the QR code, settings and close, in that order.
+local function assert_drawer_top(layout, where)
+    local top = Rects.rowsOf(layout:buttons())[1]
+    for i, id in ipairs({ "close", "settings", "qr" }) do
+        local button = top[#top - i + 1]
+        if button then   -- a narrow grid has rows of two
+            eq(button.rect, layout:buttonRect(id), where .. id .. " out of its place")
+        end
+    end
+end
+
 -- The invariants of a split layout wherever its divider is (criterion 10).
 local function assert_any_room(layout, where)
     local least = Layout.px(SIZES.split_least, Layout.scaleFor(layout.screen_w, layout.screen_h))
@@ -588,6 +597,7 @@ local function assert_any_room(layout, where)
     r = layout:rects()
     assert_apart_and_inside(layout:buttons(), r.controls, least, where .. "drawer ")
     assert_block(layout, where .. "drawer ")
+    assert_drawer_top(layout, where .. "drawer ")
     eq({ r.notation, r.chips, layout:movesRoom() }, {}, where .. "moves with the drawer open")
     assert(contains(r.controls, r.buttons), where .. "the drawer out of the room")
     assert(not overlap(r.buttons, r.board_frame), where .. "the drawer on the board")

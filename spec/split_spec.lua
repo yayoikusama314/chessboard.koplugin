@@ -365,7 +365,7 @@ test("split, the main row has the buttons of the game, games, QR, swap, float, f
         local layout = split(PORTRAIT)
         layout:setDrawer(true)
         eq(ids_of(layout), { "forward", "backward", "fork", "undo", "games", "close_drawer",
-            "edit", "reset", "cut", "close", "float", "swap", "qr", "flip", "settings" })
+            "flip", "reset", "cut", "float", "swap", "edit", "qr", "settings", "close" })
     end)
 
 test("the more row of the floating window has the button that splits the screen", function()
