@@ -2,7 +2,6 @@
 local Helpers = require("selftest/helpers")
 local Rules = require("chess/rules")
 
-local answer_dialog = Helpers.answerDialog
 local new_steps = Helpers.newSteps
 local square_view = Helpers.squareView
 local tap_buttons = Helpers.tapButtons
@@ -34,26 +33,12 @@ local function reset(t, plugin)
         tap_buttons(t, plugin, "reset")
     end)
     step(function()
-        t:shot("reset_asks")
-        t:check("reset asks first, saying how many moves go",
-            top_widget().text == "Start over? The game's 2 moves are deleted.", top_widget().text)
-        answer_dialog(t, "Cancel")
-    end)
-    step(function()
-        t:check("cancelled, the moves and the selection stay and the window is not repainted",
-            session.game:size() == 2 and square_view(plugin, "g1").marks.selected
-            and t:repaintsOf(layout:rects().window) == 0 and top_widget() == plugin.ui,
-            session.game:size())
-        tap_buttons(t, plugin, "reset")
-    end)
-    step(function()
-        answer_dialog(t, "Delete")
-    end)
-    step(function()
         t:shot("reset")
         local saved = session.game:serialize()
         t:check("reset goes back to the start position, with no moves",
             saved.start == Rules.START_FEN and #saved.moves == 0, #saved.moves)
+        t:check("asking nothing, as the game stays among those of the book",
+            top_widget() == plugin.ui and session:games()[1].count == 2, #session:games())
         t:check("and drops the selection",
             next(square_view(plugin, "g1").marks) == nil)
         local window = layout:rects().window

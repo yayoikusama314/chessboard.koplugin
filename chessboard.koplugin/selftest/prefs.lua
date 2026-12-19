@@ -4,6 +4,8 @@ local Preferences = require("model/preferences")
 local dump = require("dump")
 
 local new_steps = Helpers.newSteps
+local same_value = Helpers.sameValue
+local set_dark = Helpers.setDark
 local tap_buttons = Helpers.tapButtons
 
 -- The choices kept across books: bigger, split, the book second and dark, the book is opened again
@@ -11,24 +13,6 @@ local tap_buttons = Helpers.tapButtons
 -- them, those made too (the checks of the first reader are lost with it), and puts the defaults
 -- back.
 local chosen_preferences -- what the reader opened first chose; nil until then
-
--- Whether two values are the same, tables field by field, those in them too.
-local function same_value(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then
-        return a == b
-    end
-    for key in pairs(a) do
-        if not same_value(a[key], b[key]) then
-            return false
-        end
-    end
-    for key in pairs(b) do
-        if a[key] == nil then
-            return false
-        end
-    end
-    return true
-end
 
 -- Whether two tables have the same fields, with both written out.
 local function same_fields(a, b)
@@ -50,14 +34,16 @@ local function prefs(t, plugin)
         end)
         step(function()
             t:shot("again")
-            tap_buttons(t, plugin, "dark", "float")
+            set_dark(plugin, false)
+            tap_buttons(t, plugin, "float")
             plugin:toggle()
         end)
         return steps
     end
     step(function()
         plugin:toggle()
-        tap_buttons(t, plugin, "more", "size", "bigger", "back", "more", "dark", "split", "swap")
+        set_dark(plugin, true)
+        tap_buttons(t, plugin, "more", "size", "bigger", "back", "more", "split", "swap")
     end)
     step(function()
         t:shot("chosen")

@@ -11,6 +11,7 @@ local drag_divider = Helpers.dragDivider
 local grab = Helpers.grab
 local new_steps = Helpers.newSteps
 local same_rect = Helpers.sameRect
+local set_dark = Helpers.setDark
 local shots_at_places = Helpers.shotsAtPlaces
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
@@ -79,13 +80,15 @@ local function h19(t, plugin)
         t:check("the drawer has the other buttons", layout:button("qr") and layout:button("close"),
             shown_ids(layout))
         t:check("the moves do not show while it is open", layout:movesRoom() == nil)
-        tap_buttons(t, plugin, "dark")
+        tap_buttons(t, plugin, "flip")
+        set_dark(plugin, true)
     end)
     step(function()
         t:shot("drawer_dark")
-        t:check("a button of the drawer works, and the drawer stays", session:isDark()
+        t:check("a button of the drawer works, and the drawer stays", session:flipped()
             and layout:isDrawerOpen())
-        tap_buttons(t, plugin, "dark")
+        tap_buttons(t, plugin, "flip")
+        set_dark(plugin, false)
         tap_drawer(t, plugin, "close_drawer", false)
     end)
     step(function()

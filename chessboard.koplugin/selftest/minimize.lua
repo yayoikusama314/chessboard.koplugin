@@ -9,6 +9,7 @@ local new_steps = Helpers.newSteps
 local offset = Helpers.offset
 local reading_position = Helpers.readingPosition
 local same_rect = Helpers.sameRect
+local set_dark = Helpers.setDark
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 local top_widget = Helpers.topWidget
@@ -87,7 +88,8 @@ local function minimize(t, plugin)
         restored(t.dragged)
         t:check("with the same position and selection", dump(session:view()) == t.view)
         t:check("the main row shows", layout:shownRow() == "main")
-        tap_buttons(t, plugin, "more", "dark", "back", "minimize")
+        set_dark(plugin, true)
+        tap_buttons(t, plugin, "minimize")
     end)
     step(function()
         t:shot("minimized_dark")
@@ -99,7 +101,7 @@ local function minimize(t, plugin)
     step(function()
         t:check("held and let go on the tile, it brings the window back too",
             layout:mode() == "normal")
-        tap_buttons(t, plugin, "more", "dark", "back")
+        set_dark(plugin, false)
         plugin:toggle()
     end)
     return steps

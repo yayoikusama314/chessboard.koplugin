@@ -12,6 +12,7 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local Helpers = require("selftest/helpers")
 local Layout = require("model/layout")
+local Store = require("store")
 local Theme = require("ui/theme")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
@@ -259,7 +260,19 @@ local SCENARIOS = {
     news = require("selftest/news"),
     overlay = require("selftest/overlay"),
     link = require("selftest/link"),
+    games = require("selftest/games"),
 }
+
+local forgotten = false
+
+-- Every run starts from a book with nothing kept, not what a run before left; a book opened again
+-- in the same run keeps it.
+function SelfTest.forgetBook(doc_settings)
+    if not forgotten then
+        Store.forget(doc_settings)
+        forgotten = true
+    end
+end
 
 function SelfTest.start(plugin)
     local t = setmetatable({ shots = 0, results = {}, failed = false }, SelfTest)

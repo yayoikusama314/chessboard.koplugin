@@ -1,8 +1,8 @@
 -- The self-test scenario link (see selftest/runner.lua): what a diagram's link to lichess carries
 -- is loaded on the board from the dialog of the link (E07). It finds a diagram seen from Black's
--- side, taps it, and loads it with the window closed; then, with a move played, asks first, Cancel
--- keeping the game and Load replacing it. It works in an EPUB and in a PDF, with links that carry
--- a position (Nunn's book) or the moves of a game.
+-- side, taps it, and loads it with the window closed; then, with a move played, loads it again as a
+-- new game, the one before kept among those of the book. It works in an EPUB and in a PDF, with
+-- links that carry a position (Nunn's book) or the moves of a game.
 local Device = require("device")
 local Geom = require("ui/geometry")
 local Helpers = require("selftest/helpers")
@@ -13,7 +13,6 @@ local Rules = require("chess/rules")
 local answer_dialog = Helpers.answerDialog
 local dialog_button = Helpers.dialogButton
 local new_steps = Helpers.newSteps
-local top_widget = Helpers.topWidget
 
 local Screen = Device.screen
 
@@ -109,25 +108,10 @@ local function link(t, plugin)
     end)
     load_diagram("again")
     step(function()
-        t:shot("asked")
-        local loading = session:loading()
-        t:check("with a move played, it asks first",
-            top_widget().text == I18n.template(I18n.t(loading.text), loading.count),
-            top_widget().text)
-        answer_dialog(t, "Cancel")
-    end)
-    step(function()
-        t:check("Cancel keeps the game, the window closed",
-            session.game:size() == #linked.moves + 1 and not plugin.layout:isOpen())
-    end)
-    load_diagram("again_to_load")
-    step(function()
-        answer_dialog(t, "Load")
-    end)
-    step(function()
         t:shot("reloaded")
-        t:check("Load replaces the game with the link's",
-            plugin.layout:isOpen() and is_loaded(session, linked))
+        t:check("with a move played, the link's is a new game, and the one before stays listed",
+            plugin.layout:isOpen() and is_loaded(session, linked) and #session:games() == 2
+            and session:games()[2].count == #linked.moves + 1, #session:games())
     end)
     return steps
 end

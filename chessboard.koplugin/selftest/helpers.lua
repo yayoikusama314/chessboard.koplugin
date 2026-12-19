@@ -119,6 +119,24 @@ local function same_rect(a, b)
     return a.x == b.x and a.y == b.y and a.w == b.w and a.h == b.h
 end
 
+-- Whether two values are the same, tables field by field, those in them too.
+local function same_value(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then
+        return a == b
+    end
+    for key in pairs(a) do
+        if not same_value(a[key], b[key]) then
+            return false
+        end
+    end
+    for key in pairs(b) do
+        if a[key] == nil then
+            return false
+        end
+    end
+    return true
+end
+
 -- Where the reader is. For EPUB, the position in the text. For PDF and DjVu, the top page and
 -- the part of it on screen: in continuous scroll mode (the emulator uses it in landscape) a
 -- forward tap scrolls the view, and the page number may stay the same.
@@ -169,6 +187,13 @@ local function tap_buttons(t, plugin, ...)
         end
         t:tapRect(layout:buttonRect(id))
     end
+end
+
+-- Draws the window dark or light at once, without the settings screen (the scenario dark goes
+-- through it).
+local function set_dark(plugin, dark)
+    plugin.session:setDark(dark)
+    plugin.window:refresh(plugin.layout:dirtyRect())
 end
 
 -- What the session view shows on a square, by name: its piece and its marks.
@@ -299,12 +324,14 @@ Helpers.newSteps = new_steps
 Helpers.grab = grab
 Helpers.differences = differences
 Helpers.sameRect = same_rect
+Helpers.sameValue = same_value
 Helpers.readingPosition = reading_position
 Helpers.READER_DRAG_ZONES = READER_DRAG_ZONES
 Helpers.placeText = place_text
 Helpers.tapSquares = tap_squares
 Helpers.RUY_LOPEZ = RUY_LOPEZ
 Helpers.tapButtons = tap_buttons
+Helpers.setDark = set_dark
 Helpers.squareView = square_view
 Helpers.loadPosition = load_position
 Helpers.viewFits = view_fits

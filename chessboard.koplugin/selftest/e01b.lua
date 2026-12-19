@@ -15,6 +15,7 @@ local new_steps = Helpers.newSteps
 local play_moves = Helpers.playMoves
 local shots_at_places = Helpers.shotsAtPlaces
 local shown_chips = Helpers.shownChips
+local set_dark = Helpers.setDark
 local tap_buttons = Helpers.tapButtons
 local tap_chip = Helpers.tapChip
 
@@ -37,14 +38,6 @@ local TWO_FORKS = { { 0, "e2e4 e7e5 f2f4 e5f4 g1f3 d7d5 e4d5" }, { 4, "d7d5 f4e5
 local function step_back(t, plugin, count)
     for _ = 1, count do
         tap_buttons(t, plugin, "backward")
-    end
-end
-
--- Taps a button, and closes the drawer of the split screen if it had to open for it.
-local function tap_closing_drawer(t, plugin, id)
-    tap_buttons(t, plugin, id)
-    if plugin.layout:isDrawerOpen() then
-        tap_buttons(t, plugin, "close_drawer")
     end
 end
 
@@ -183,11 +176,11 @@ local function e01b(t, plugin)
     step(function()
         t:check("and stepping back again too", shown_lines(plugin) == t.lines, shown_lines(plugin))
         t:check("a tree that needs the window of lines shows the current move", tree_shown(plugin))
-        tap_closing_drawer(t, plugin, "dark")
+        set_dark(plugin, true)
     end)
     step(function()
         t:shot("tree_dark")
-        tap_closing_drawer(t, plugin, "dark")
+        set_dark(plugin, false)
         load_position(plugin)
         play_variations(t, plugin, TWO_FORKS)
     end)

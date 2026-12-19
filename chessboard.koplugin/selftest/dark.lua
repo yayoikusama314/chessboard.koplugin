@@ -1,8 +1,12 @@
 -- The self-test scenario dark (see selftest/runner.lua).
 local Helpers = require("selftest/helpers")
+local I18n = require("i18n")
 
 local RUY_LOPEZ = Helpers.RUY_LOPEZ
+local answer_dialog = Helpers.answerDialog
+local dialog_button = Helpers.dialogButton
 local new_steps = Helpers.newSteps
+local set_dark = Helpers.setDark
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 
@@ -28,10 +32,20 @@ local function dark(t, plugin)
     step(function() plugin:toggle() end)
     step(function()
         tap_squares(t, plugin, unpack(RUY_LOPEZ, 1, 12))
-        tap_buttons(t, plugin, "more", "dark", "back")
+        tap_buttons(t, plugin, "more", "settings")
     end)
     step(function()
-        t:check("the dark button draws the window dark", session:isDark())
+        answer_dialog(t, "Off")
+    end)
+    step(function()
+        t:shot("settings")
+        t:check("dark mode is on, not taken up until it is saved",
+            dialog_button(I18n.t("On")) ~= nil and not session:isDark())
+        answer_dialog(t, "Save")
+    end)
+    step(function()
+        t:check("saved, the window is drawn dark", session:isDark())
+        tap_buttons(t, plugin, "back")
         tap_squares(t, plugin, "f3")
     end)
     step(function()
@@ -58,10 +72,10 @@ local function dark(t, plugin)
     end)
     step(function()
         editor_shot("split_editor_white", "w")
-        tap_buttons(t, plugin, "save", "dark")
+        tap_buttons(t, plugin, "save")
+        set_dark(plugin, false)
     end)
     step(function()
-        t:check("the dark button draws it light again", not session:isDark())
         t:shot("light")
         tap_buttons(t, plugin, "edit", "color", "queen")
     end)

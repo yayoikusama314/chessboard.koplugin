@@ -4,6 +4,7 @@ local Helpers = require("selftest/helpers")
 local RUY_LOPEZ = Helpers.RUY_LOPEZ
 local new_steps = Helpers.newSteps
 local play_moves = Helpers.playMoves
+local set_dark = Helpers.setDark
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 
@@ -74,11 +75,12 @@ local function readme(t, plugin)
     end)
     step(function()
         t:shot("split")
-        tap_buttons(t, plugin, "dark", "close_drawer")
+        set_dark(plugin, true)
     end)
     step(function()
         t:shot("dark")
-        tap_buttons(t, plugin, "dark", "float")
+        set_dark(plugin, false)
+        tap_buttons(t, plugin, "float")
         plugin:toggle()
     end)
     return steps
