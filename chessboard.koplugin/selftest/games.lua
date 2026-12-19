@@ -26,6 +26,7 @@ local ENDING = "8/8/8/4k3/8/4K3/4P3/8 b - - 0 1"
 
 local left -- what the reader opened first left, to compare; nil until then
 local left_page -- and the page of the book it was at
+local times_opened = 0 -- how many times the book was opened again
 
 -- The page of the book shown, as the list writes it.
 local function page_of(plugin)
@@ -56,11 +57,30 @@ local function find_named(t)
     until not list:rects().forward
 end
 
+-- The book opened again: first split, as games leaves it, then minimized, then closed, each as the
+-- time before left it.
 local function reopened(t, plugin)
+    times_opened = times_opened + 1
     -- Not newSteps, which goes to the page of the run: the book has to be where it was left.
     local steps = {}
     local function step(fn) steps[#steps + 1] = fn end
     local layout, session = plugin.layout, plugin.session
+    if times_opened > 1 then
+        step(function()
+            t:shot("reopened_" .. times_opened)
+            local minimized = times_opened == 2
+            t:check(minimized and "left minimized, it is opened again minimized"
+                or "left closed, it is opened again closed",
+                layout:isOpen() == minimized and (layout:mode() == "minimized") == minimized,
+                tostring(layout:isOpen()) .. " " .. layout:mode())
+            t:check("and the games are there", same_value(session:serialize(), left))
+            if minimized then
+                plugin:toggle()
+                plugin.ui:reloadDocument()
+            end
+        end)
+        return steps
+    end
     step(function()
         t:shot("reopened")
         t:check("opened again, the board is open and split as it was left",
@@ -71,10 +91,7 @@ local function reopened(t, plugin)
             page_of(plugin) .. " " .. left_page)
         t:check("and the book in its part", Helpers.viewFits(plugin.ui, layout:readerRect()))
         tap_buttons(t, plugin, "float", "minimize")
-    end)
-    step(function()
-        plugin:toggle()
-        t:check("the window closes", not layout:isOpen())
+        plugin.ui:reloadDocument()
     end)
     return steps
 end
