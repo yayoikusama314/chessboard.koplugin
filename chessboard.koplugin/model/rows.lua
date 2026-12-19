@@ -25,14 +25,15 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- move of the line; "minimize" leaves only a small button in the corner of the screen, which brings
 -- the window back; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
--- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
+-- shows the game as a QR code that opens it on lichess, "games", which opens the list of the
+-- games of the book (model/gamelist.lua), "settings", which opens the settings
 -- screen (model/settings.lua), and "close". A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork", "undo" } },
-    more = { above = { "edit", "reset", "cut", "qr", "dark", "settings" },
+    more = { above = { "edit", "reset", "cut", "qr", "games", "settings" },
         left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
@@ -46,11 +47,13 @@ local OPENS = { size = "size", edit = "edit", more = "more" }
 -- takes the window back over the page. The eye has no page under the board to show, and the
 -- window is moved and sized by the divider. In the main row those that fit at a comfortable size
 -- show, the rest go in a drawer behind the three dots; the editor's shows all its buttons (all).
--- order: how they go in the grid (see Split.arrange), by priority from the bottom, or, for the
+-- beside: the one that goes next to the navigation, whatever the grid. order: how they go in the
+-- grid (see Split.arrange), by priority from the bottom, or, for the
 -- editor's palette, read from the top left.
 local SPLIT = {
-    main = { ids = { "forward", "backward", "fork", "undo", "edit", "reset", "cut", "close",
-        "float", "swap", "dark", "qr", "flip", "settings" }, navigation = { "fork", "backward", "forward" },
+    main = { ids = { "forward", "backward", "fork", "games", "undo", "edit", "reset", "cut",
+        "close", "float", "swap", "qr", "flip", "settings" },
+        navigation = { "fork", "backward", "forward" }, beside = "games",
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,
         "clear", "erase", "save" }, navigation = {}, all = true, order = Split.READING },
@@ -74,8 +77,8 @@ function Rows.floating(name)
     return FLOATING[name]
 end
 
--- A row beside the board while split, by name: { ids, navigation, all, order }; nil when the row
--- does not show split.
+-- A row beside the board while split, by name: { ids, navigation, beside, all, order }; nil when
+-- the row does not show split.
 function Rows.split(name)
     return SPLIT[name]
 end

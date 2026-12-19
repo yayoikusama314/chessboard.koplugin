@@ -470,6 +470,16 @@ local function in_reading_order(grid, ids)
     return placed
 end
 
+-- The cell next to the navigation buttons of a grid, count of them: on the left of the first, or
+-- right above it when it is at the left edge.
+local function beside_navigation(grid, count)
+    local first = nth_cell(grid, count - 1, 1, true)
+    if first.column > 1 then
+        return { column = first.column - 1, row = first.row }
+    end
+    return { column = first.column, row = first.row + 1 }
+end
+
 -- Where each button of a grid goes, as { id, column, row } for Split.cell. order: Split.READING
 -- for a grid that hides none and has no navigation, as a palette is read (see in_reading_order);
 -- else, and by default, Split.BY_PRIORITY. By priority, ids are the buttons by priority, and
@@ -478,17 +488,24 @@ end
 -- narrower), the others in the cells left, by priority, from the bottom row upwards and from left
 -- to right. When some are hidden, the last of the cells left has the three dots (more), and the
 -- hidden ones go in the drawer: rows of the same cells right above the grid, by priority from the
--- row nearest it and from left to right. A row not full is the top one, of the grid or of the
--- drawer, with its buttons on its right.
-function Split.arrange(grid, ids, navigation, order)
+-- row nearest it and from left to right. beside: the id of a button that shows, if any, that takes
+-- the cell next to the navigation ones (see beside_navigation). A row not full is the top one, of
+-- the grid or of the drawer, with its buttons on its right.
+function Split.arrange(grid, ids, navigation, order, beside)
     if order == Split.READING then
         assert(grid.hidden == 0 and #navigation == 0, "a grid read in order hides none")
         return in_reading_order(grid, ids)
     end
-    local at_navigation, taken = {}, {}
+    local fixed, taken, fixed_count = {}, {}, 0
+    local function fix(id, at)
+        fixed[id], taken[key_of(at)] = at, true
+        fixed_count = fixed_count + 1
+    end
     for i, id in ipairs(navigation) do
-        local at = nth_cell(grid, #navigation - i, 1, true)
-        at_navigation[id], taken[key_of(at)] = at, true
+        fix(id, nth_cell(grid, #navigation - i, 1, true))
+    end
+    if beside then
+        fix(beside, beside_navigation(grid, #navigation))
     end
     local free = {}
     for k = 0, grid.rows * grid.columns - 1 do
@@ -503,14 +520,14 @@ function Split.arrange(grid, ids, navigation, order)
     end
     local placed = { shown = {}, drawer = {} }
     placed.more = grid.hidden > 0 and table.remove(free) or nil
-    right_aligned(free, grid.shown - #navigation)
+    right_aligned(free, grid.shown - fixed_count)
     right_aligned(drawer, grid.hidden)
     for i, id in ipairs(ids) do
         local list, cells = placed.shown, free
         if i > grid.shown then
             list, cells = placed.drawer, drawer
         end
-        local at = at_navigation[id] or table.remove(cells, 1)
+        local at = fixed[id] or table.remove(cells, 1)
         list[#list + 1] = { id = id, column = at.column, row = at.row }
     end
     return placed

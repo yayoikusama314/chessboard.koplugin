@@ -715,13 +715,13 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR, dark"
+test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR, games"
     .. " and settings above; back, flip, size, split and close at the right below (E01, issues #1"
     .. " and #2)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "dark", "settings", "back", "flip",
+        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "games", "settings", "back", "flip",
             "size", "split", "close" })
         local edit, back = layout:buttonRect("edit"), layout:buttonRect("back")
         eq(edit.x, back.x)
