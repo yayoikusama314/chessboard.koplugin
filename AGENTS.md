@@ -347,6 +347,7 @@ Session.hasPosition(url)   -- whether a link of the book carries to lichess a po
 session:notePlace(place_of)   -- after every change: lists a game just started, at place_of()
 session:games()            -- -> <library:list()>, the one on the board as it is now
 session:opening(id, count)   -- -> <library:opening>
+session:setGamesOrder(order)   session:gamesOrder()   -- Library.RECENT | Library.BY_PAGE; -> changed
 session:openGame(id)       -- -> true | nil, i18n key   (the one on the board stays in the list)
 session:renameGame(id, name)   session:deleteGame(id)   -- -> whether the name, the board changed
 Session.deletingGame(count)   -- -> i18n key of the question, %1 the name and %2 count
@@ -503,26 +504,30 @@ library:leave()            -- no game of the list is on the board
 library:open(id)           -- -> game, flipped | nil, i18n key   (on the board, and first)
 library:rename(id, name)   library:remove(id)   -- -> changed; whether it was on the board
 library:list()             -- -> { { id, name?, place?, count, current }, ... }
+Library.inOrder(list, order, page_of)   -- -> that list in an order; page_of(place) -> its page
 library:opening(id, count) -- -> { moves = { <game:lastMove()>, ... }, numbered, turn, more }
-library:serialize()        -- -> { games = { { game, flipped, place?, name? }, ... }, current? }
+library:serialize()        -- -> { games = { { id, game, flipped, place?, name? }, ... }, current? }
 Library.deserialize(table) -- -> library, id of the one that was on the board | nil
 ```
 
-The list goes from the last game started or opened to the first. `place` is a value only `ui/` reads (`ReaderArea:place`, `pageLabel`): the page, or, for the formats laid out again when the font changes, KOReader's xpointer, so that the page shown follows the text. A game with no name is called by its page. The moves of the games saved are read when one is opened, not when the book is.
+The list goes from the last game started or opened to the first (`RECENT`), or by the page where each was started (`BY_PAGE`), those of the same page as they were started, by their ids, which are saved and never change; the order is kept with the preferences. `place` is a value only `ui/` reads (`ReaderArea:place`, `pageLabel`, `pageNumber`): the page, or, for the formats laid out again when the font changes, KOReader's xpointer, so that the page shown follows the text. A game with no name is called by its page. The moves of the games saved are read when one is opened, not when the book is.
 
 **`model/gamelist.lua`**
 
 ```lua
-GameList.new{ screen_w, screen_h, scale, sizes = <sizes.games>, games = <session:games()> }
+GameList.new{ screen_w, screen_h, scale, sizes = <sizes.games>, games = <session:games()>,
+              order, page_of }   -- as Library.inOrder takes them
+list:setOrder(order, games)   -- from the first page
 list:setGames(games)       list:pages()   list:turn(pages)   -- -> whether the page changed
 list:cards()               -- -> { { game, card, menu, mark, title, moves }, ... }   of the page
-list:rects()               -- -> { title, close, new, empty?, back?, pages?, forward? }
-list:hit(x, y)             -- -> nil | { button = "close" | "new" | "back" | "forward" }
+list:rects()               -- -> { title, orders = { [order] = rect }, chosen, close, new, empty?,
+                           --      back?, pages?, forward? }
+list:hit(x, y)             -- -> nil | { button = "close" | "new" | "back" | "forward" } | { order }
                            --    | { game, menu = whether on its three dots }
 GameList.MOST_MOVES        GameList.openingParts(opening, width_of, room)   -- -> <notation.parts>
 ```
 
-The screen with the games (the games button, `ui/games.lua`) takes the whole screen and is drawn like the window, light or dark: white cards on the ground of the buttons; first one that starts a new game, then one for each game, with its name, how many moves it has, its first moves with figurines (or whose move it is in a position with none), and a black bar on the left of the one on the board. A tap shows a game; its three dots, or holding it, offer Rename and Delete, which asks. It opens and closes with `flashui`.
+The screen with the games (the games button, `ui/games.lua`) takes the whole screen and is drawn like the window, light or dark: white cards on the ground of the buttons; next to the title, the two buttons that choose the order, the one chosen on a card and the other lighter; first one that starts a new game, then one for each game, with its name, how many moves it has, its first moves with figurines (or whose move it is in a position with none), and a black bar on the left of the one on the board. A tap shows a game; its three dots, or holding it, offer Rename and Delete, which asks. It opens and closes with `flashui`.
 
 **`model/state.lua`**
 
@@ -560,7 +565,7 @@ One state object per open book; everything drawn comes from it.
 | Games | Of each one, starting position (FEN), move tree, cursor, orientation, name and place of the book; which one is on the board | Yes |
 | Board | Orientation | Yes |
 | Window | Open, minimized or closed | Yes |
-| Window | Split or floating, sizes, look | In the preferences, common to every book |
+| Window | Split or floating, sizes, look, order of the list of games | In the preferences, common to every book |
 | Interaction | Selection, promotion picker, drag in progress, editing session | No |
 
 Persistence: read when the plugin starts with the book, the window opened again once the reader is ready, written on `onSaveSettings`, which KOReader also sends on close, never on every move. If the data is not understood, the default state is used, a warning is logged, and what was saved is not erased until the next write. Preferences that do not belong to a book go in a file of their own in KOReader's settings folder, never in its global settings.
