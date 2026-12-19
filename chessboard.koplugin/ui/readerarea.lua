@@ -230,6 +230,11 @@ function ReaderArea:place()
     return self.ui.bookmark:getCurrentPageNumber()
 end
 
+-- The number of the page a place is in now.
+function ReaderArea:pageNumber(place)
+    return self.ui.paging and place or self.ui.document:getPageFromXPointer(place)
+end
+
 -- The page a place is in now, as KOReader writes it.
 function ReaderArea:pageLabel(place)
     return self.ui.bookmark:getBookmarkPageString(place)

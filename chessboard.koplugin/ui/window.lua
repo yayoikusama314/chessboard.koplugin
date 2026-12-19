@@ -251,6 +251,7 @@ local function show_games(self)
     UIManager:show(GamesScreen:new{
         session = self.session,
         label_of = function(place) return self.area:pageLabel(place) end,
+        page_of = function(place) return self.area:pageNumber(place) end,
         on_new = function() self:run("games", reset) end,
         on_open = function(id) self:run("games", open_game, id) end,
         on_delete = function(id) self:run("games", delete_game, id) end,

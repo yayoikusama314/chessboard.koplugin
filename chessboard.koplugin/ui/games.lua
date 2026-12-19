@@ -25,6 +25,7 @@ local SWIPES = { west = 1, north = 1, east = -1, south = -1 }
 local GamesScreen = InputContainer:extend{
     session = nil, -- model/session.lua
     label_of = nil, -- the page of a place of the book, as a text
+    page_of = nil, -- and as a number, to put the games in order
     on_new = nil, -- called to start a new game, the screen closed
     on_open = nil, -- called with the id of the game to show, the screen closed
     on_delete = nil, -- called with the id of the game to delete
@@ -34,7 +35,8 @@ local GamesScreen = InputContainer:extend{
 function GamesScreen:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     self.list = GameList.new{ screen_w = self.dimen.w, screen_h = self.dimen.h,
-        scale = Theme.scale(), sizes = Theme.SIZES.games, games = self.session:games() }
+        scale = Theme.scale(), sizes = Theme.SIZES.games, games = self.session:games(),
+        order = self.session:gamesOrder(), page_of = self.page_of }
     self.openings = {}
     if Device:hasKeys() then
         self.key_events.Close = { { Device.input.group.Back } }
@@ -69,6 +71,14 @@ end
 
 function GamesScreen:turn(pages)
     if self.list:turn(pages) then
+        self:repaint()
+    end
+end
+
+-- Lists the games in another order, kept with the preferences.
+function GamesScreen:choose(order)
+    if self.session:setGamesOrder(order) then
+        self.list:setOrder(order, self.session:games())
         self:repaint()
     end
 end
@@ -142,6 +152,8 @@ function GamesScreen:onTap(_, ges)
     end
     if hit.button then
         ACTIONS[hit.button](self)
+    elseif hit.order then
+        self:choose(hit.order)
     elseif hit.menu then
         self:showMenu(hit.game)
     else
@@ -194,12 +206,19 @@ end
 
 -- Painting --------------------------------------------------------------------------------------
 
--- A button of this screen on its cell, with the icon of a button of the window.
-local function paint_icon_button(bb, cell, icon, ground, disabled)
-    Kit.fill(bb, cell, ground)
-    local side = math.floor(Theme.px(Theme.GAMES.icon) + 0.5)
-    Kit.mask(bb, Theme.iconMask(icon, side), cell, disabled and Theme.GAMES.faint
-        or Theme.BUTTON.ink)
+-- A button of this screen: its icon in the middle of its cell.
+local function paint_icon(bb, cell, icon, faint)
+    Kit.mask(bb, Theme.iconMask(icon, Theme.px(Theme.GAMES.icon)), cell,
+        faint and Theme.GAMES.faint or Theme.BUTTON.ink)
+end
+
+-- The buttons that choose the order, each with the icon called as it: the one chosen on a card, the
+-- others lighter, as the tools of the editor.
+local function paint_orders(bb, rects, chosen)
+    Kit.panel(bb, rects.chosen)
+    for order, rect in pairs(rects.orders) do
+        paint_icon(bb, rect, order, order ~= chosen)
+    end
 end
 
 -- A text at the left of a line, cut with an ellipsis to its width.
@@ -249,15 +268,14 @@ function GamesScreen:paintCard(bb, card)
         w = card.title.w - detail_w - Theme.px(style.gap) }
     paint_left(bb, title, self:nameOf(game), style.name, Theme.BUTTON.ink, true)
     self:paintOpening(bb, card.moves, game)
-    local side = Theme.px(style.icon)
-    Kit.mask(bb, Theme.iconMask("more", side), card.menu, Theme.BUTTON.ink)
+    paint_icon(bb, card.menu, "more")
 end
 
 -- The pages at the foot: the one shown, between the buttons that turn them.
 function GamesScreen:paintPages(bb, rects)
-    local list, ground = self.list, Theme.BUTTON.ground
-    paint_icon_button(bb, rects.back, "backward", ground, list.page == 1)
-    paint_icon_button(bb, rects.forward, "forward", ground, list.page == list:pages())
+    local list = self.list
+    paint_icon(bb, rects.back, "backward", list.page == 1)
+    paint_icon(bb, rects.forward, "forward", list.page == list:pages())
     Kit.text(bb, rects.pages, list.page .. " / " .. list:pages(), Theme.px(Theme.GAMES.name),
         Theme.BUTTON.ink)
 end
@@ -267,7 +285,8 @@ function GamesScreen:paintTo(bb)
     local style, rects = Theme.GAMES, self.list:rects()
     Kit.fill(bb, self.dimen, Theme.BUTTON.ground)
     paint_left(bb, rects.title, I18n.t("Games of the book"), style.title, Theme.BUTTON.ink, true)
-    paint_icon_button(bb, rects.close, "close", Theme.BUTTON.ground)
+    paint_orders(bb, rects, self.list.order)
+    paint_icon(bb, rects.close, "close")
     paint_new(bb, rects.new)
     for _, card in ipairs(self.list:cards()) do
         self:paintCard(bb, card)

@@ -4,6 +4,7 @@
 -- starts over in the reader opened again, which checks what came back.
 local Event = require("ui/event")
 local Helpers = require("selftest/helpers")
+local Library = require("model/library")
 local Rules = require("chess/rules")
 local UIManager = require("ui/uimanager")
 local dump = require("dump")
@@ -47,14 +48,16 @@ end
 -- its card there.
 local function find_named(t)
     local list = shown_list()
+    local page
     repeat
+        page = list.page
         for i, card in ipairs(list:cards()) do
             if card.game.name == NAME then
                 return i
             end
         end
         t:tapRect(list:rects().forward)
-    until not list:rects().forward
+    until list.page == page
 end
 
 -- The book opened again: first split, as games leaves it, then minimized, then closed, each as the
@@ -87,6 +90,8 @@ local function reopened(t, plugin)
             layout:isOpen() and layout:isSplit())
         t:check("with the same games, the same one on the board and the same side at the bottom",
             same_value(session:serialize(), left), dump(session:serialize()) .. " / " .. dump(left))
+        t:check("and the games in the order chosen", session:gamesOrder() == Library.BY_PAGE,
+            session:gamesOrder())
         t:check("at the same page of the book", page_of(plugin) == left_page,
             page_of(plugin) .. " " .. left_page)
         t:check("and the book in its part", Helpers.viewFits(plugin.ui, layout:readerRect()))
@@ -146,6 +151,15 @@ local function games(t, plugin)
         t:check("each with the page it was started at",
             tonumber(label(list[2].place)) > tonumber(label(list[3].place)),
             label(list[2].place) .. " " .. label(list[3].place))
+        t:tapRect(shown_list():rects().orders[Library.BY_PAGE])
+    end)
+    step(function()
+        t:shot("by_page")
+        local list = shown_list().games
+        t:check("by page, the first page goes first, and in a page the first started",
+            list[1].count == #first.moves and list[2].count == 1 and list[3].count == 0)
+        t:tapRect(shown_list():rects().orders[Library.RECENT])
+        t:check("the other button puts the last one first again", shown_list().games[1].current)
         tap_card(t, 3)
     end)
     step(function()
@@ -194,6 +208,8 @@ local function games(t, plugin)
         t:check("many games go on pages", shown_list():pages() > 1, shown_list():pages())
         t:tapRect(shown_list():rects().forward)
         t:check("the arrow turns them", shown_list().page == 2)
+        t:tapRect(shown_list():rects().orders[Library.BY_PAGE])
+        t:check("another order starts from the first page", shown_list().page == 1)
         set_dark(plugin, true)
         UIManager:setDirty(top_widget(), "ui")
     end)
