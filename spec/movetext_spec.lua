@@ -152,3 +152,161 @@ test("E06 C4: the side of the first move is checked, not its number", function()
         "The line starts with a move by Black, and White is to move: nothing was loaded." })
     eq({ line_of(session) }, { "e2e4 e7e5 g1f3 b8c6", 4 })
 end)
+
+-- A line that starts with Black's move, in the ways books write it.
+local BLACK_STARTS = {
+    "1...Nc6 2.Nf3 e5", "1…Nc6 2.Nf3 e5", "1 ... Nc6 2 Nf3 e5", "1. ... Nc6 2. Nf3 e5",
+    "1..Nc6 2.Nf3 e5", "1....Nc6 2.Nf3 e5", "1. . . Nc6 2.Nf3 e5", "1.…Nc6 2.Nf3 e5",
+    "1.–Nc6 2.Nf3 e5", "1.- Nc6 2.Nf3 e5", "1 – Nc6 2.Nf3 e5", "1...♞c6 2.♘f3 e5",
+    "1...\194\160Nc6 2.\194\160Nf3 e5", "1...\226\128\137Nc6 2.\226\128\175Nf3 e5",
+    "1...N c6 2.N f3 e5", "1...♘ c6 2.♘\nf3 e5", "1...♘\239\184\142c6 2.♘f3 e5",
+    "1...\194\173Nc6 2.Nf3 e5", "“1...Nc6 2.Nf3 e5”", "‘1...’Nc6 2.Nf3 e5",
+    "1...Nb8-c6 2.Ng1-f3 e7-e5", "1...Nb8–c6 2.Ng1–f3 e7–e5", "1...Nc6!?2.Nf3 e5",
+    "1...Nс6 2.Nf3 е5",   -- the c and the last e are Cyrillic
+    "(1...Nc6 2.Nf3 e5)", "(1...Nc6 2.Nf3 e5", "[1...Nc6 (1...d5) 2.Nf3 e5]",
+    "1...Nc6 2.Nf3 e5) 1...c5 2.Nc3", "B) 1...Nc6 2.Nf3 e5", "2b1) 1...Nc6 2.Nf3 e5",
+    "…Nc6 2.Nf3 e5", "Nc6 2.Nf3 e5", "1...Nc6 2.Nf3 1-0 2...e5",
+}
+
+test("a line that starts with Black's move is read however a book writes it", function()
+    local position = assert(Rules.apply(START, { from = 13, to = 29 }))
+    for _, text in ipairs(BLACK_STARTS) do
+        eq({ text, ucis(position, text) }, { text, "b8c6 g1f3 e7e5" })
+        eq({ text, Movetext.read(text)[1].color or "b" }, { text, "b" })
+    end
+end)
+
+test("castling with any dash, captures with a cross or a colon, and promotions", function()
+    eq(sans("12...0–0 13.O–O–O"), { "O-O", "O-O-O" })
+    eq(sans("12...0‑0‑0 13.0—0"), { "O-O-O", "O-O" })
+    eq(sans("12...N×c3 13.b:c3 R:e1"), { "Nxc3", "bxc3", "Rxe1" })
+    eq(sans("12...e1(Q) 13.e8/N dxc1R 14.a8 = Q"), { "e1=Q", "e8=N", "dxc1=R", "a8" })
+end)
+
+test("the mark of a novelty is not a promotion", function()
+    eq(sans("12.Nf4N Nf8N 13.b5N"), { "Nf4", "Nf8", "b5" })
+end)
+
+test("a move with the letter of another language is refused, not skipped", function()
+    eq(sans("12...Cc3 13.bxc3 Sxe4 14.Kte2"), { "Cc3", "bxc3", "Sxe4", "Kte2" })
+    local session = session_of("e2e4")
+    eq({ session:loadMoves("1...Cc6 2.Cf3") }, { nil,
+        "%1 cannot be played on the board: nothing was loaded.", "1…Cc6" })
+    eq({ session:loadMoves("1...e5 2.Cf3 d6") }, { nil,
+        "%1 cannot be played on the board: nothing was loaded.", "2.Cf3" })
+end)
+
+test("a pawn with its letter is read as without it", function()
+    eq(sans("1.Pe4 ♟e5"), { "e4", "e5" })
+end)
+
+test("the square of a pawn or a piece, and a plan of several squares, are not moves", function()
+    eq(sans("12.Nf3 Nc6 the d5-pawn and the b4–bishop"), { "Nf3", "Nc6" })
+    eq(sans("with the idea of a2-a4-a5"), {})
+end)
+
+test("parentheses with a number at the end, and labels within a list, are told apart", function()
+    eq(sans("12.Nf3 (Game 5) Nc6 13.Bb5"), { "Nf3", "Nc6", "Bb5" })
+    eq(sans("2a2) 17 b4 Ke2"), { "b4", "Ke2" })
+    eq(sans("1a12) 6…Rc2+ 7 Kb5"), { "Rc2", "Kb5" })
+    eq(sans("a) 12 Nf3 Nc6 b) 12 Nd2 Nb6"), { "Nf3", "Nc6" })
+end)
+
+test("the moves and squares a comment names are not of the line", function()
+    eq(sans("12…Nc3 wins the pawn on e4. 13 bxc3 dxc3"), { "Nc3", "bxc3", "dxc3" })
+    eq(sans("12…Nc3 wins the pawn on e4."), { "Nc3" })
+    eq(sans("10…a5 Good enough, but 10…♘e4 followed by …f7-f5 was preferable. 11.♗e2 axb4"),
+        { "a5", "Be2", "axb4" })
+    eq(sans("6.Re1 d5 The unsuccessful try 5 ... c6 6 Be3 d5 7 e5. 7.Nc3 h6"),
+        { "Re1", "d5", "Nc3", "h6" })
+    eq(sans("12.Nf3 with 3 pawns for the piece 12...Nc6"), { "Nf3", "Nc6" })
+    eq(sans("25.Bxd4 a5 26.Rfe1. The passed pawn on g7 decides"), { "Bxd4", "a5", "Rfe1" })
+    eq(sans("21.Bc3 Bf5+; or 21.Kb1 Bf5+ 22.Ka1 Qa6"), { "Bc3", "Bf5" })
+    eq(sans("33.Rf4 and Ng5"), { "Rf4" })
+end)
+
+test("a comment after a long dash leaves the move before it", function()
+    eq(sans("12.Nf3—an excellent move—12...Nc6"), { "Nf3", "Nc6" })
+    eq(sans("12.Ng1—f3 Nc6–+"), { "Ng1-f3", "Nc6" })
+end)
+
+test("old signs after a move are no comment", function()
+    eq(sans("12.Nf3 ch Kh8 13.exd6 e.p. Qd7 14.Bb5 dis ch c6"),
+        { "Nf3", "Kh8", "exd6", "Qd7", "Bb5", "c6" })
+end)
+
+test("the line ends where two moves could go on with it after a comment", function()
+    eq(sans("22.Bxd5 On 22.Nc3 there follows 22…Bxc3 23.Bxc3 d4. 22…exd5 23.Qxf5"), { "Bxd5" })
+    eq(sans("8.Bg5 prevents 8...Ng6, but not here. 8...h6 9.Bh4"), { "Bg5" })
+    eq(sans("after 39…Qd6 with two attacks: 40.Kh6 or 40.Rh4 Bg8"), { "Qd6", "Kh6" })
+end)
+
+test("a misprinted number of the right side does not matter; a move of the wrong one is refused",
+    function()
+        eq(sans("12 Qc6+! 13 ... Ke7 13 Qxb5"), { "Qc6", "Ke7", "Qxb5" })
+        eq({ ucis(START, "1.e4 e5 3...Nc6") }, { nil, "3…Nc6" })
+        eq({ ucis(START, "1.e4 2.d4") }, { nil, "2.d4" })
+    end)
+
+-- How books write the moves of a line: White's, with its number; Black's, when the line starts with
+-- it; and the move itself, when not with letters.
+local FIGURINE = { K = "♔", Q = "♕", R = "♖", B = "♗", N = "♘" }
+
+local function with_figurine(san)
+    return (san:gsub("^[KQRBN]", FIGURINE))
+end
+
+local STYLES = {
+    { white = "%d.%s ", black = "%d...%s " },
+    { white = "%d %s ", black = "%d ... %s " },
+    { white = "%d. %s\n", black = "%d. ... %s\n" },
+    { white = "%d.\194\160%s ", black = "%d…\194\160%s! ", write = with_figurine },
+    { white = "%d.%s (a comment) ", black = "%d. . .%s ",
+        write = function(san) return (san:gsub("O%-O", "0–0"):gsub("0–0%-O", "0–0–0")) end },
+}
+
+-- The text of moves in a style, first_ply the number of moves before them.
+local function text_of(sans_played, first_ply, style)
+    local text, write = {}, style.write or function(san) return san end
+    for i, san in ipairs(sans_played) do
+        local ply = first_ply + i - 1
+        local number, is_white = math.floor(ply / 2) + 1, ply % 2 == 0
+        if is_white or i == 1 then
+            text[i] = (is_white and style.white or style.black):format(number, write(san))
+        else
+            text[i] = write(san) .. " "
+        end
+    end
+    return table.concat(text)
+end
+
+-- A game of random moves: the position before each one, the moves as a book writes them, and as UCI.
+local function random_game(length)
+    local position, positions, written, played = START, {}, {}, {}
+    for i = 1, length do
+        local legal = Rules.legalMoves(position)
+        if #legal == 0 then
+            break
+        end
+        local move = legal[math.random(#legal)]
+        positions[i], written[i] = position, assert(Rules.sanText(position, move))
+        played[i] = Rules.moveToUci(move)
+        position = assert(Rules.apply(position, move))
+    end
+    return positions, written, played
+end
+
+test("lines of games of random moves, from either side, are read back in every style", function()
+    math.randomseed(7)
+    for _ = 1, 12 do
+        local positions, written, played = random_game(60)
+        local first = math.random(#written - 1)
+        for from = first, first + 1 do   -- one starts with White's move, the other with Black's
+            for _, style in ipairs(STYLES) do
+                local text = text_of({ unpack(written, from) }, from - 1, style)
+                eq({ text, ucis(positions[from], text) },
+                    { text, table.concat(played, " ", from) })
+            end
+        end
+    end
+end)
