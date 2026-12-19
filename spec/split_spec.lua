@@ -364,7 +364,7 @@ test("split, the main row has the buttons of the game, games, QR, swap, float, f
     function()
         local layout = split(PORTRAIT)
         layout:setDrawer(true)
-        eq(ids_of(layout), { "forward", "backward", "fork", "games", "undo", "close_drawer",
+        eq(ids_of(layout), { "forward", "backward", "fork", "undo", "games", "close_drawer",
             "edit", "reset", "cut", "close", "float", "swap", "qr", "flip", "settings" })
     end)
 

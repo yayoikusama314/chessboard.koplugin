@@ -14,7 +14,7 @@ local PORTRAIT, LANDSCAPE = Splits.PORTRAIT, Splits.LANDSCAPE
 -- The buttons of the main row split, by priority, and those that step along the line: E01 put the
 -- fork button third, and cut after reset; undo took the place of flip, which went last;
 -- games (H12) goes next to the fork button, and dark became a setting.
-local PRIORITY = { "forward", "backward", "fork", "games", "undo", "edit", "reset", "cut", "close",
+local PRIORITY = { "forward", "backward", "fork", "undo", "games", "edit", "reset", "cut", "close",
     "float", "swap", "qr", "flip", "settings" }
 local NAVIGATION = { "fork", "backward", "forward" }
 local DOTS, BACK = "open_drawer", "close_drawer"
@@ -213,18 +213,18 @@ test("a grid by priority gets smaller cells where the drawer or a line of moves 
 -- Expected grids --------------------------------------------------------------------------------
 
 -- The grid in portrait at the default split, closed and with its drawer open.
-local PORTRAIT_CLOSED = { { "games", "undo", DOTS }, { "fork", "backward", "forward" } }
+local PORTRAIT_CLOSED = { { "undo", "games", DOTS }, { "fork", "backward", "forward" } }
 local PORTRAIT_OPEN = { { "qr", "flip", "settings" }, { "close", "float", "swap" },
-    { "edit", "reset", "cut" }, { "games", "undo", BACK }, { "fork", "backward", "forward" } }
+    { "edit", "reset", "cut" }, { "undo", "games", BACK }, { "fork", "backward", "forward" } }
 
 test("at the default split, two rows of three in portrait, one row in landscape", function()
     local closed, open = grids(split(PORTRAIT))
     eq(closed, PORTRAIT_CLOSED)
     eq(open, PORTRAIT_OPEN)
     closed, open = grids(split(LANDSCAPE))
-    eq(closed, { { "undo", DOTS, "games", "fork", "backward", "forward" } })
+    eq(closed, { { "games", DOTS, "undo", "fork", "backward", "forward" } })
     eq(open, { { "qr", "flip", "settings" }, { "edit", "reset", "cut", "close", "float", "swap" },
-        { "undo", BACK, "games", "fork", "backward", "forward" } })
+        { "games", BACK, "undo", "fork", "backward", "forward" } })
 end)
 
 -- The board gives way to the least room beside it (Split.leastRoom): in portrait the grid keeps
@@ -236,10 +236,10 @@ test("the board at its biggest: two rows of three in portrait, as at the default
         eq(closed, PORTRAIT_CLOSED)
         eq(open, PORTRAIT_OPEN)
         closed, open = grids(place_divider(split(LANDSCAPE), "biggest"))
-        eq(closed, { { "undo", "edit", "reset", "cut", "close", DOTS, "games", "fork", "backward",
+        eq(closed, { { "games", "edit", "reset", "cut", "close", DOTS, "undo", "fork", "backward",
             "forward" } })
-        eq(open, { { "float", "swap", "qr", "flip", "settings" }, { "undo", "edit", "reset", "cut",
-            "close", BACK, "games", "fork", "backward", "forward" } })
+        eq(open, { { "float", "swap", "qr", "flip", "settings" }, { "games", "edit", "reset", "cut",
+            "close", BACK, "undo", "fork", "backward", "forward" } })
     end)
 
 -- With the fork button among those that step along the line (E01), the least cells are six: in
@@ -248,10 +248,10 @@ test("the board at its smallest: two rows of five in portrait, two of four in la
     function()
         local closed = grids(place_divider(split(PORTRAIT), "smallest"))
         eq(closed, { { "edit", "reset", "cut", "close", DOTS },
-            { "undo", "games", "fork", "backward", "forward" } })
+            { "games", "undo", "fork", "backward", "forward" } })
         closed = grids(place_divider(split(LANDSCAPE), "smallest"))
-        eq(closed, { { "undo", "edit", "reset", DOTS },
-            { "games", "fork", "backward", "forward" } })
+        eq(closed, { { "games", "edit", "reset", DOTS },
+            { "undo", "fork", "backward", "forward" } })
     end)
 
 test("the grid takes at most its share of the room, unless its least cells need more", function()
@@ -542,14 +542,15 @@ local function assert_places(layout, where)
         local above = rows[#rows - 1]
         eq(above[#above].rect, fork, where .. "fork not at the right of the row above the arrows")
     end
-    local games = layout:buttonRect("games")
-    assert((games.y == fork.y and games.x + games.w == fork.x)
-        or (games.x == fork.x and games.y + games.h == fork.y), where .. "games not next to fork")
+    local undo = layout:buttonRect("undo")
+    assert((undo.y == fork.y and undo.x + undo.w == fork.x)
+        or (undo.x == fork.x and undo.y + undo.h == fork.y), where .. "undo not next to fork")
+    assert(layout:button("games"), where .. "games not in sight")
     local dots = layout:button(DOTS)
     if not dots then
         return
     end
-    local steps = { games = true }
+    local steps = { undo = true }
     for _, id in ipairs(NAVIGATION) do
         steps[id] = true
     end

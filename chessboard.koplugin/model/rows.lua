@@ -51,9 +51,9 @@ local OPENS = { size = "size", edit = "edit", more = "more" }
 -- grid (see Split.arrange), by priority from the bottom, or, for the
 -- editor's palette, read from the top left.
 local SPLIT = {
-    main = { ids = { "forward", "backward", "fork", "games", "undo", "edit", "reset", "cut",
+    main = { ids = { "forward", "backward", "fork", "undo", "games", "edit", "reset", "cut",
         "close", "float", "swap", "qr", "flip", "settings" },
-        navigation = { "fork", "backward", "forward" }, beside = "games",
+        navigation = { "fork", "backward", "forward" }, beside = "undo",
         order = Split.BY_PRIORITY },
     edit = { ids = { "color", "king", "queen", "rook", "bishop", "knight", "pawn", Rows.BACK,
         "clear", "erase", "save" }, navigation = {}, all = true, order = Split.READING },
