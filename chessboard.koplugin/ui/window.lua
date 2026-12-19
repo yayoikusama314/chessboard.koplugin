@@ -5,6 +5,7 @@
 local Board = require("ui/board")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Device = require("device")
+local GamesScreen = require("ui/games")
 local Geom = require("ui/geometry")
 local I18n = require("i18n")
 local InfoMessage = require("ui/widget/infomessage")
@@ -49,12 +50,13 @@ end
 
 -- Asks for one repaint of a region of the screen; the page under it is painted again first. The
 -- chips of the position shown and what the room of the moves shows are settled first, as painting
--- changes nothing.
+-- changes nothing; and a game just started is put in the list of the book, with its place.
 --
 -- A plain "ui" refresh does not flash, but on e-ink it leaves a ghost of the text the window
 -- covers, most visible on the gray squares. When the window covers new text (opening, growing) it
 -- uses "flashui": the region flashes once and the ghost goes. Uncovering text is clean without it.
 function Window:refresh(rect, covers_text)
+    self.session:notePlace(function() return self.area:place() end)
     self.layout:setChips(Strip.chipWidths(self.session:chips()))
     Strip.settle(self.layout:movesRoom(), self.session)
     UIManager:setDirty(self.view.dialog, covers_text and "flashui" or "ui", geom(rect))
@@ -89,8 +91,23 @@ function Window:setOpen(open)
     self:fitReader()
 end
 
+-- How high the reader's status bar is at the bottom of the screen: 0 when it does not show.
+local function footer_height(view)
+    return view.footer_visible and view.footer and view.footer:getHeight() or 0
+end
+
 function Window:toggle()
     self:setOpen(not self.layout:isOpen())
+end
+
+-- Opens the window of a book opened again as it was left (see Layout:reopen).
+function Window:reopen(mode)
+    self.layout:setFooter(footer_height(self.view))
+    if self.layout:reopen(mode) then
+        self:holdDoubleTap(true)
+        self:refresh(self.layout:dirtyRect(), true)
+        self:fitReader()
+    end
 end
 
 -- Changes the window with a method of the layout that says whether it changed; when it did, the
@@ -105,11 +122,6 @@ end
 -- Grows (steps > 0) or shrinks the board.
 local function resize(self, steps)
     reshape(self, steps > 0, self.layout.resize, steps)
-end
-
--- How high the reader's status bar is at the bottom of the screen: 0 when it does not show.
-local function footer_height(view)
-    return view.footer_visible and view.footer and view.footer:getHeight() or 0
 end
 
 -- Keeps the minimized window over the reader's status bar, which shows, hides or changes height.
@@ -210,37 +222,50 @@ local function cut(self)
     end
 end
 
-local function start_over(self)
+-- Clears the board for a new game; the one there stays among the games of the book.
+local function reset(self)
     repaint_if(self, self.session:reset())
 end
 
--- Asks before starting over when that deletes moves, saying how many; else starts over at once.
-local function reset(self)
-    local resetting = self.session:resetting()
-    if not resetting then
-        return start_over(self)
-    end
-    ask_before(self, I18n.template(resetting.text, resetting.count), "reset", start_over)
-end
-
 -- Starts a new game from the position a link of the book carries to lichess and opens the window
--- on it; asks first when that deletes moves, saying how many.
+-- on it.
 function Window:loadLink(url)
-    local function load_position(window)
-        open_or_tell(window, window.session:loadLink(url))
-    end
-    local loading = self.session:loading()
-    if not loading then
-        return load_position(self)
-    end
-    ask_before(self, I18n.template(loading.text, loading.count), "link", load_position, "Load")
+    open_or_tell(self, self.session:loadLink(url))
 end
 
--- Takes up the settings saved: the margins at the edges of the screen, the window repainted and the
--- book given its part again; they are written at once.
+-- Shows a game of the book on the board, or says why it cannot be read.
+local function open_game(self, id)
+    local opened, err = self.session:openGame(id)
+    if not opened then
+        return GamesScreen.tell(err)
+    end
+    self:refresh(self.layout:dirtyRect())
+end
+
+local function delete_game(self, id)
+    repaint_if(self, self.session:deleteGame(id))
+end
+
+-- Shows the screen with the games of the book.
+local function show_games(self)
+    UIManager:show(GamesScreen:new{
+        session = self.session,
+        label_of = function(place) return self.area:pageLabel(place) end,
+        on_new = function() self:run("games", reset) end,
+        on_open = function(id) self:run("games", open_game, id) end,
+        on_delete = function(id) self:run("games", delete_game, id) end,
+    })
+end
+
+-- Takes up the settings saved: the window drawn dark or light, and the margins at the edges of the
+-- screen, the window repainted and the book given its part again; they are written at once.
 local function use_settings(self, values)
-    reshape(self, true, self.layout.setEdges, values[Settings.TOP_EDGE],
-        values[Settings.BOTTOM_EDGE])
+    local before = self.layout:rects()
+    local darkened = self.session:setDark(values[Settings.DARK])
+    local moved = self.layout:setEdges(values[Settings.TOP_EDGE], values[Settings.BOTTOM_EDGE])
+    if darkened or moved then
+        self:refresh(self.layout:dirtyRect(before), true)
+    end
     self:fitReader()
     self.save_preferences()
 end
@@ -249,7 +274,8 @@ end
 local function show_settings(self)
     local top, bottom = self.layout:edges()
     UIManager:show(SettingsScreen:new{
-        settings = Settings.new(Screen:getWidth(), Screen:getHeight(), top, bottom),
+        settings = Settings.new(Screen:getWidth(), Screen:getHeight(), top, bottom,
+            self.session:isDark()),
         on_save = function(values) self:guard("settings", use_settings, self, values) end,
     })
 end
@@ -276,8 +302,8 @@ local ACTIONS = {
     open_drawer = function(self) set_drawer(self, true) end,
     close_drawer = function(self) set_drawer(self, false) end,
     qr = show_qr,
+    games = show_games,
     settings = show_settings,
-    dark = function(self) repaint_if(self, self.session:toggleDark()) end,
     clear = function(self) repaint_if(self, self.session:clearBoard()) end,
     color = function(self) repaint_if(self, self.session:toggleColor()) end,
 }
@@ -507,11 +533,8 @@ local function paint_color(bb, face, side, color, ink)
 end
 
 -- The file of the icon of a button: the one that swaps the book and the board points the way the
--- screen is split, and the dark one shows the look it switches to.
-local function icon_name(id, axis, dark)
-    if id == "dark" then
-        return dark and "sun" or "moon"
-    end
+-- screen is split.
+local function icon_name(id, axis)
     return (id == "swap" and axis == "x") and "swap-x" or id
 end
 
@@ -524,7 +547,7 @@ local function paint_icon(bb, id, face, side, view, ink, axis)
     elseif piece then
         Kit.bitmap(bb, Theme.pieceIcon(piece, side), face)
     else
-        Kit.mask(bb, Theme.iconMask(icon_name(id, axis, view.dark), side), face, ink)
+        Kit.mask(bb, Theme.iconMask(icon_name(id, axis), side), face, ink)
     end
 end
 

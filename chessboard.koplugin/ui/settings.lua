@@ -1,5 +1,6 @@
 -- The settings screen: paints the list of model/settings.lua, a row for each setting with its
--- label, - and + and the value between them (tapped, it is written with the keyboard), and the
+-- label and a button that turns it on or off, or, for a number, - and + and the value between them
+-- (tapped, it is written with the keyboard), and the
 -- buttons to go back to the default values, to cancel and to save.
 --
 -- Built as KOReader's DoubleSpinWidget: a FocusManager made again whole each time it changes.
@@ -100,15 +101,29 @@ function SettingsScreen:stepButton(row, text, steps, enabled)
         function() self:changed(settings:step(row.name, steps, true)) end)
 end
 
--- The row of a setting: its label, then -, the value and +.
-function SettingsScreen:rowOf(row)
-    local controls = HorizontalGroup:new{
+-- The button of a setting that is on or off, as wide as those of a number.
+function SettingsScreen:switchOf(row)
+    return HorizontalGroup:new{
+        self:button(I18n.t(row.value and "On" or "Off"),
+            2 * self.step_width + self.value_width, true,
+            function() self:changed(self.settings:toggle(row.name)) end),
+    }
+end
+
+-- The buttons of a number: -, the value and +.
+function SettingsScreen:numberOf(row)
+    return HorizontalGroup:new{
         align = "center",
         self:stepButton(row, "−", -1, row.less),
         self:button(row.value .. " " .. row.unit, self.value_width, true,
             function() self:write(row) end),
         self:stepButton(row, "+", 1, row.more),
     }
+end
+
+-- The row of a setting: its label, then its buttons.
+function SettingsScreen:rowOf(row)
+    local controls = row.switch and self:switchOf(row) or self:numberOf(row)
     local label_width = self.width - controls:getSize().w - 3 * self.gap
     local label = TextBoxWidget:new{ text = I18n.t(row.label), face = self.face,
         width = label_width }

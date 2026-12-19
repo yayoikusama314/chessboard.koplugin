@@ -191,6 +191,18 @@ function Strip.paint(bb, room, session)
     end
 end
 
+-- A line of moves by itself, in a card of the list of games, height pixels high: how wide each of
+-- its parts is.
+function Strip.measure(height)
+    return measurer(sizes_of(height))
+end
+
+-- Paints the parts of a line of moves from the left of rect, as high as it.
+function Strip.paintLine(bb, rect, parts)
+    local sizes = sizes_of(rect.h)
+    paint_parts(bb, rect, parts, sizes, measurer(sizes), rect.x, rect.x + rect.w)
+end
+
 -- Chips -------------------------------------------------------------------------------------------
 --
 -- The text of each chip of a fork is its move written as on the strip, in letters as big.

@@ -20,22 +20,39 @@ return {
     ["OK"] = "Aceptar",
     ["Write a whole number from %1 to %2."] = "Escribe un número entero de %1 a %2.",
     ["Play on the board"] = "Jugar en el tablero",
-    ["Start over? The game's %1 move is deleted."] =
-        "¿Empezar de nuevo? Se borra %1 jugada de la partida.",
-    ["Start over? The game's %1 moves are deleted."] =
-        "¿Empezar de nuevo? Se borran las %1 jugadas de la partida.",
     ["The text selected has no moves."] = "El texto seleccionado no tiene jugadas.",
     ["The line starts with a move by White, and Black is to move: nothing was loaded."] =
         "La línea empieza con una jugada de las blancas y juegan las negras: no se cargó nada.",
     ["The line starts with a move by Black, and White is to move: nothing was loaded."] =
         "La línea empieza con una jugada de las negras y juegan las blancas: no se cargó nada.",
     ["Load on the board"] = "Cargar en el tablero",
-    ["Load"] = "Cargar",
-    ["Load the position? The game's %1 move is deleted."] =
-        "¿Cargar la posición? Se borra %1 jugada de la partida.",
-    ["Load the position? The game's %1 moves are deleted."] =
-        "¿Cargar la posición? Se borran las %1 jugadas de la partida.",
     ["The link has no position to load."] = "El enlace no tiene una posición para cargar.",
+    ["Games of the book"] = "Partidas del libro",
+    ["New game"] = "Nueva partida",
+    ["The games you play are kept here."] = "Las partidas que juegues se guardan aquí.",
+    ["Page %1"] = "Pág. %1",
+    ["Game"] = "Partida",
+    ["%1 move"] = "%1 jugada",
+    ["%1 moves"] = "%1 jugadas",
+    ["On the board"] = "En el tablero",
+    ["Position, White to move"] = "Posición, juegan blancas",
+    ["Position, Black to move"] = "Posición, juegan negras",
+    ["Rename"] = "Cambiar nombre",
+    ["Name of the game"] = "Nombre de la partida",
+    ["Delete the game \"%1\"?"] = "¿Borrar la partida \"%1\"?",
+    ["Delete the game \"%1\" (%2 move)?"] = "¿Borrar la partida \"%1\" (%2 jugada)?",
+    ["Delete the game \"%1\" (%2 moves)?"] = "¿Borrar la partida \"%1\" (%2 jugadas)?",
+    ["The game cannot be read."] = "No se puede leer la partida.",
+    ["Dark mode"] = "Modo oscuro",
+    ["On"] = "Sí",
+    ["Off"] = "No",
+    ["Every game you play and every position you set up is now saved with the book: the new "
+        .. "button with the books opens the list."] =
+        "Cada partida que juegas y cada posición que armas queda guardada con el libro: el nuevo "
+        .. "botón con los libros abre la lista.",
+    ["Open the book again and the board is as you left it."] =
+        "Vuelve a abrir el libro y el tablero está como lo dejaste.",
+    ["Dark mode is now in the settings."] = "El modo oscuro ahora está en los ajustes.",
     ["What's new in version %1"] = "Novedades de la versión %1",
     ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "
         .. "diagram and then \"Load on the board\"."] =

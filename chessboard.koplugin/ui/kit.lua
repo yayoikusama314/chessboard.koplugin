@@ -53,6 +53,30 @@ function Kit.text(bb, rect, text, size_px, color, bold)
     widget:free()
 end
 
+-- A text in the interface font at the left of rect, or at its right when style.right, in the middle
+-- of its height and cut with an ellipsis to its width. style: size, the height in pixels, color and
+-- bold. Returns how wide it is.
+function Kit.textAt(bb, rect, text, style)
+    local widget = Theme.text(text, style.size, style.color, style.bold, rect.w)
+    local size = widget:getSize()
+    local _, y = Rect.centred(rect, size.w, size.h)
+    widget:paintTo(bb, style.right and rect.x + rect.w - size.w or rect.x, y)
+    widget:free()
+    return size.w
+end
+
+-- An icon mask and a text after it, style.gap apart, centred together in rect. style as for
+-- Kit.textAt.
+function Kit.iconText(bb, rect, mask, text, style)
+    local widget = Theme.text(text, style.size, style.color, style.bold)
+    local size, side = widget:getSize(), mask:getWidth()
+    local x = Rect.centred(rect, side + style.gap + size.w, 0)
+    Kit.mask(bb, mask, { x = x, y = rect.y, w = side, h = rect.h }, style.color)
+    local _, y = Rect.centred(rect, size.w, size.h)
+    widget:paintTo(bb, x + side + style.gap, y)
+    widget:free()
+end
+
 -- Fades what is painted in a square towards a gray, by a share from 0 to 1. lightenRect fades
 -- towards white only, which would light up a gray ground around an icon.
 function Kit.fade(bb, x, y, side, gray, by)
@@ -120,6 +144,12 @@ function Kit.chip(bb, cell, paint_face)
     local card = Rect.inset(cell, Theme.px(style.gap))
     rounded(bb, card, radius_of(math.min(card.w, card.h)), style.face)
     paint_face(bb, card, style.ink)
+end
+
+-- A card filling rect, in the face of the buttons, with the corners of a button of the floating
+-- window.
+function Kit.panel(bb, rect)
+    Kit.box(bb, rect, Theme.BUTTON.face)
 end
 
 -- A tile: rect filled with face, framed in ink border pixels thick, its corners rounded by radius,

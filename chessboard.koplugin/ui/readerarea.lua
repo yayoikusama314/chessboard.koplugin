@@ -1,4 +1,5 @@
--- Gives the book a part of the screen while it is split, and the whole screen back after.
+-- Gives the book a part of the screen while it is split, and the whole screen back after; and tells
+-- the place of the book shown.
 --
 -- The reader is fitted to its part the way KOReader fits it to a screen that turned or changed
 -- size (see spikes/split-screen.md): crengine's page (EPUB and the other reflowed formats) is set
@@ -221,6 +222,17 @@ function ReaderArea:toReader(ges)
             ges[field] = Geom:new{ x = p.x - dx, y = p.y - dy, w = p.w, h = p.h }
         end
     end
+end
+
+-- The place of the book shown, to keep: its page, or, for the formats laid out again when the font
+-- changes, where its text starts.
+function ReaderArea:place()
+    return self.ui.bookmark:getCurrentPageNumber()
+end
+
+-- The page a place is in now, as KOReader writes it.
+function ReaderArea:pageLabel(place)
+    return self.ui.bookmark:getBookmarkPageString(place)
 end
 
 -- Fits the book to rect, or to the whole screen when rect is nil; nothing is done when it is

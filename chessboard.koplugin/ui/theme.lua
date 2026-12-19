@@ -169,6 +169,19 @@ Theme.SETTINGS = {
     gap = 10,
 }
 
+-- The screen with the games of the book (ui/games.lua), on the ground and the cards of the buttons:
+-- in design pixels, the height of the letters of its title, of the name of a game and of what is
+-- said of it, the side of its icons, and the gap between an icon and its text. faint: the gray of
+-- what is said of a game, and of a button that does nothing.
+Theme.GAMES = {
+    title = 22,
+    name = 18,
+    detail = 15,
+    icon = 22,
+    gap = 8,
+    faint = gray(0x66),
+}
+
 -- The colors of the sides, which do not change with the look of the window: the color button of
 -- the editor shows them.
 Theme.SIDE = {
@@ -194,6 +207,7 @@ local DARK = {
     MINIMIZED = { knight = "N" },
     NOTATION = { background = gray(0x44), box = DARK_GRAY.gutter, color = gray(0xFF),
         off_line = gray(0xAA), bar = gray(0x77) },
+    GAMES = { faint = gray(0xAA) },
     LABEL = { on_gutter = gray(0xFF), on_light = gray(0x44), on_dark = gray(0xFF) },
 }
 
@@ -230,13 +244,15 @@ local function face_of_px(size_px)
     return Font:getFace("cfont", size_px * 100 / Screen:scaleBySize(100))
 end
 
--- A text of a height in pixels, in the interface font. The caller frees it.
-function Theme.text(text, size_px, color, bold)
+-- A text of a height in pixels, in the interface font, cut with an ellipsis to max_width when
+-- given. The caller frees it.
+function Theme.text(text, size_px, color, bold, max_width)
     return TextWidget:new{
         text = text,
         face = face_of_px(math.max(6, size_px)),
         bold = bold,
         fgcolor = color,
+        max_width = max_width,
     }
 end
 

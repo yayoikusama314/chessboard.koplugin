@@ -9,6 +9,10 @@ local RELEASES = {
     {
         version = "0.22.0",
         items = {
+            "Every game you play and every position you set up is now saved with the book: the new "
+                .. "button with the books opens the list.",
+            "Open the book again and the board is as you left it.",
+            "Dark mode is now in the settings.",
             "Load a diagram on the board: in books whose diagrams link to lichess, tap the "
                 .. "diagram and then \"Load on the board\".",
         },

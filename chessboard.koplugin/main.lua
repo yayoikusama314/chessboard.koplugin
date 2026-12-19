@@ -12,6 +12,8 @@ local Preferences = require("model/preferences")
 local PrefsFile = require("prefsfile")
 local ReaderArea = require("ui/readerarea")
 local Session = require("model/session")
+local State = require("model/state")
+local Store = require("store")
 local Theme = require("ui/theme")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -104,13 +106,34 @@ function ChessBoard:init()
     if not ok then
         logger.warn("chessboard:", warning)
     end
+    self:readState()
     self.ui.menu:registerToMainMenu(self)
 end
 
--- Called by the reader when it saves its settings: on closing the book, on suspend and now and
--- then. The choices kept across books go to the plugin's own file.
-function ChessBoard:onSaveSettings()
+-- Takes up what is kept with the book: its games, and how the window was, for when the reader is
+-- ready.
+function ChessBoard:readState()
+    if os.getenv("CHESSBOARD_SELFTEST") then
+        require("selftest/runner").forgetBook(self.ui.doc_settings)
+    end
+    local ok, window = State.apply(Store.read(self.ui.doc_settings), self.session)
+    if ok then
+        self.window_left = window
+    else
+        logger.warn("chessboard:", window)
+    end
+end
+
+-- Writes the choices kept across books to the plugin's own file.
+function ChessBoard:savePreferences()
     PrefsFile.write(Preferences.of(self.layout, self.session, self.news))
+end
+
+-- Called by the reader when it saves its settings: on closing the book, on suspend and now and
+-- then. What is kept with the book goes in the book's own.
+function ChessBoard:onSaveSettings()
+    self:savePreferences()
+    Store.write(self.ui.doc_settings, State.of(self.layout, self.session))
 end
 
 function ChessBoard:addToMainMenu(menu_items)
@@ -124,7 +147,7 @@ end
 
 function ChessBoard:onReaderReady()
     self.window = Window.new(self.view, self.layout, self.session, ReaderArea.new(self.ui),
-        function() self:onSaveSettings() end)
+        function() self:savePreferences() end)
     self.view:registerViewModule("chessboard", self)
     local zones = { touch_zone("tap", TAP_OVERRIDES, function(ges) return self:onTap(ges) end) }
     for ges, overrides in pairs(DRAG_OVERRIDES) do
@@ -133,6 +156,10 @@ function ChessBoard:onReaderReady()
     self.ui:registerTouchZones(zones)
     self:addToHighlightDialog()
     self:addToExternalLinkDialog()
+    -- Once the reader has painted the book: split, it is laid out again for its part.
+    UIManager:nextTick(function()
+        self:guard("reopen", self.window.reopen, self.window, self.window_left)
+    end)
     if os.getenv("CHESSBOARD_SELFTEST") then
         -- The news would cover what the scenarios tap: only the scenario news shows them.
         self.hides_news = true
@@ -164,7 +191,7 @@ function ChessBoard:showNews()
         cancel_text = I18n.t("Got it"),
         cancel_callback = function()
             self.news:dismiss()
-            self:onSaveSettings()
+            self:savePreferences()
         end,
     })
 end
