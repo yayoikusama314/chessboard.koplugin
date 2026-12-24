@@ -37,6 +37,12 @@ function Rect.band(rect, top, bottom)
     return { x = rect.x, y = top, w = rect.w, h = bottom - top }
 end
 
+-- The x of the right edge of the first j columns of rect, or of its left edge when j is 0, with
+-- columns of them sharing its width: some may be a pixel wider.
+function Rect.columnEdge(rect, j, columns)
+    return rect.x + math.floor(j * rect.w / columns)
+end
+
 -- The top left corner of something w by h centred in rect.
 function Rect.centred(rect, w, h)
     return rect.x + math.floor((rect.w - w) / 2), rect.y + math.floor((rect.h - h) / 2)

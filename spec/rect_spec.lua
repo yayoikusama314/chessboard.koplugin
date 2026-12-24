@@ -37,6 +37,14 @@ test("an inset rect is smaller by as much on every side", function()
     eq(Rect.inset(RECT, 2), { x = 12, y = 22, w = 26, h = 36 })
 end)
 
+test("the columns of a rect share its width, some a pixel wider", function()
+    local edges = {}
+    for j = 0, 4 do
+        edges[#edges + 1] = Rect.columnEdge(RECT, j, 4)
+    end
+    eq(edges, { 10, 17, 25, 32, 40 }) -- 30 in 4: 7.5 each
+end)
+
 test("a band of a rect keeps its width between two heights", function()
     eq(Rect.band(RECT, 30, 45), { x = 10, y = 30, w = 30, h = 15 })
 end)

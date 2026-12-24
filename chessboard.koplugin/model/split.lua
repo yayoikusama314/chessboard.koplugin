@@ -421,10 +421,10 @@ end
 -- The cell of a grid at a column (1 on the left) and a row (1 at the bottom; the rows above the
 -- grid are the drawer's). The columns share the width of the grid: some may be a pixel wider.
 function Split.cell(grid, column, row)
-    local span = grid.right - grid.left
-    local x = grid.left + math.floor((column - 1) * span / grid.columns)
+    local across = { x = grid.left, w = grid.right - grid.left }
+    local x = Rect.columnEdge(across, column - 1, grid.columns)
     return { x = x, y = grid.bottom - row * grid.h,
-        w = grid.left + math.floor(column * span / grid.columns) - x, h = grid.h }
+        w = Rect.columnEdge(across, column, grid.columns) - x, h = grid.h }
 end
 
 -- The cell number k (from 0) of the rows of a grid from first_row upwards, each row from its left,

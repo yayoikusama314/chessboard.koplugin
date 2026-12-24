@@ -2,6 +2,8 @@
 -- them show and where each one goes, in rows of chips of the same width.
 --
 -- Rectangles are plain tables { x, y, w, h } in whole pixels.
+local Rect = require("model/rect")
+
 local Chips = {}
 
 -- The width of the widest chip, at least 1.
@@ -37,7 +39,7 @@ end
 -- (j from 0; edge(fit.columns) is the right edge of the last one); by default the columns share
 -- the width of the block, and some may be a pixel wider.
 function Chips.place(fit, block, edge)
-    edge = edge or function(j) return block.x + math.floor(j * block.w / fit.columns) end
+    edge = edge or function(j) return Rect.columnEdge(block, j, fit.columns) end
     local list = {}
     local h = math.floor(block.h / fit.rows)
     for index = fit.first, fit.last do
