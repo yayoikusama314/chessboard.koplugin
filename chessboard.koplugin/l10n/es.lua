@@ -57,6 +57,8 @@ return {
         "Las líneas seleccionadas en el libro se juegan en más casos: una variante sola, con "
         .. "comentarios en el medio y con más formas de escribir las jugadas.",
     ["Dark mode is now in the settings."] = "El modo oscuro ahora está en los ajustes.",
+    ["The buttons under the three dots are bigger, in a new order."] =
+        "Los botones de los tres puntos son más grandes y están en otro orden.",
     ["What's new in version %1"] = "Novedades de la versión %1",
     ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "
         .. "diagram and then \"Load on the board\"."] =
