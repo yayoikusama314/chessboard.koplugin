@@ -39,6 +39,38 @@ test("buttons fit in one row while they are no wider than the framed board", fun
     eq(Floating.fitsOneRow(6, 25, PX), false) -- 240 of 220
 end)
 
+-- Two rows of buttons, the longest of five.
+local GRID = { { "a", "b", "c", "d", "e" }, { "f", "g" } }
+
+test("the rows of a grid are as high as its columns are wide, while the window fits the screen",
+    function()
+        eq(Floating.gridRow(25, PX, GRID, H), 44) -- 220 / 5
+        eq(Floating.gridRow(25, PX, GRID, 335), 43) -- (335 - 24 - 220 - 5) / 2
+        eq(Floating.gridRow(25, PX, GRID, 300), PX.row) -- never lower than a row
+    end)
+
+test("the window grows with the height of its rows of buttons", function()
+    eq({ Floating.size(25, PX, 5, 2, 44) }, { 224, 317 })
+    local window = { x = 38, y = 73, w = 224, h = 317 }
+    eq(Floating.rects(window, 25, PX, 5, nil, 2, 44).buttons, { x = 40, y = 300, w = 220, h = 88 })
+end)
+
+test("the buttons of a grid go on the same columns in every row, together and as wide as it",
+    function()
+        local list = Floating.placeGrid({ x = 40, y = 300, w = 222, h = 88 }, GRID)
+        local ids, rects = {}, {}
+        for i, placed in ipairs(list) do
+            ids[i], rects[placed.id] = placed.id, placed.rect
+        end
+        eq(ids, { "a", "b", "c", "d", "e", "f", "g" })
+        eq(rects.a, { x = 40, y = 300, w = 44, h = 44 })
+        eq(rects.b, { x = 84, y = 300, w = 44, h = 44 })
+        eq(rects.c, { x = 128, y = 300, w = 45, h = 44 }) -- 222 in 5: some a pixel wider
+        eq(rects.e.x + rects.e.w, 262)
+        eq(rects.f, { x = 40, y = 344, w = 44, h = 44 })
+        eq(rects.g, { x = 84, y = 344, w = 44, h = 44 })
+    end)
+
 test("the window starts centred at the bottom, and stays on the screen off its edges", function()
     eq({ Floating.defaultPlace(224, 284, W, H, PX) }, { 38, 106 })
     eq(Floating.fitted(-50, 500, 224, 284, W, H, 10), { x = 10, y = 106, w = 224, h = 284 })

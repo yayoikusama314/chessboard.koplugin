@@ -177,9 +177,23 @@ function Layout:stripHeight()
     return Floating.stripHeight(strip_less(self), self.px)
 end
 
+-- The rows of the grid the row shown lays its buttons in, from the top; nil for a row that is not
+-- a grid (see model/rows.lua).
+local function grid_rows(self)
+    local row = Rows.floating(self.row)
+    return row.above and { row.above, row.left }
+end
+
+-- How many rows of buttons the row shown has under the board, and how high each one is.
+local function button_rows(self)
+    local grid = grid_rows(self)
+    return Rows.lines(self.row),
+        grid and Floating.gridRow(self.square, self.px, grid, self.screen_h) or self.px.row
+end
+
 -- The width and the height of the floating window.
 function Layout:windowSize()
-    return Floating.size(self.square, self.px, self:stripHeight(), Rows.lines(self.row))
+    return Floating.size(self.square, self.px, self:stripHeight(), button_rows(self))
 end
 
 -- Drops the drag going on, and shows the whole window with the main row, the drawer closed.
@@ -659,7 +673,7 @@ end
 local function floating_rects(self)
     local w, h = self:windowSize()
     local rects, frame = Floating.rects({ x = self.x, y = self.y, w = w, h = h }, self.square,
-        self.px, self:stripHeight(), strip_kind(self), Rows.lines(self.row))
+        self.px, self:stripHeight(), strip_kind(self), button_rows(self))
     add_gutters(rects, frame, self.px.gutter)
     return rects
 end
@@ -735,12 +749,17 @@ local function add_button(self, list, id, rect)
     list[#list + 1] = { id = id, enabled = self:isEnabled(id), rect = rect }
 end
 
+-- Adds to list the buttons placed, each { id, rect }.
+local function add_placed(self, list, all_placed)
+    for _, placed in ipairs(all_placed) do
+        add_button(self, list, placed.id, placed.rect)
+    end
+end
+
 -- Adds to list the buttons side by side in rect, at their usual width or narrower (see
 -- Floating.placeButtons).
 local function add_buttons(self, list, rect, left, right)
-    for _, placed in ipairs(Floating.placeButtons(rect, left, right, self.px.button)) do
-        add_button(self, list, placed.id, placed.rect)
-    end
+    add_placed(self, list, Floating.placeButtons(rect, left, right, self.px.button))
 end
 
 -- The buttons at the right of a floating row, from the edge: without its spare one while the row
@@ -795,20 +814,18 @@ function Layout:buttons()
     elseif self.split then
         return split_buttons(self)
     end
-    local rects = self:rects()
+    local rects, list = self:rects(), {}
+    local grid = grid_rows(self)
+    if grid then
+        add_placed(self, list, Floating.placeGrid(rects.buttons, grid))
+        return list
+    end
     local row = Rows.floating(self.row)
     local left, upper = row.left, row.upper
     if upper and not rects.notation then
         left, upper = concat(left, upper), nil
     end
-    local list = {}
-    local under = rects.buttons
-    if row.above then
-        local half = math.floor(under.h / 2)
-        add_buttons(self, list, { x = under.x, y = under.y, w = under.w, h = half }, row.above, {})
-        under = { x = under.x, y = under.y + half, w = under.w, h = under.h - half }
-    end
-    add_buttons(self, list, under, left, right_buttons(self, row))
+    add_buttons(self, list, rects.buttons, left, right_buttons(self, row))
     if upper then
         add_buttons(self, list, rects.notation, upper, {})
     end

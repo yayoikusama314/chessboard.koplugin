@@ -44,11 +44,35 @@ function Floating.stripHeight(one_row, px)
     return one_row and px.spacing or px.notation
 end
 
--- The width and the height of the window for a side of a square, a strip that high and lines rows
--- of buttons (one when nil).
-function Floating.size(square, px, strip, lines)
+-- How many columns a grid of buttons has: rows, a list of lists of ids, on as many as the longest.
+local function columns_of(rows)
+    local columns = 1
+    for _, ids in ipairs(rows) do
+        columns = math.max(columns, #ids)
+    end
+    return columns
+end
+
+-- How high each row of a grid of buttons (see columns_of) is under the board: as its columns are
+-- wide, or as much as leaves the window on the screen, off its edges. Never lower than a row.
+function Floating.gridRow(square, px, rows, screen_h)
     local framed = Floating.framedSide(square, px)
-    return framed + 2 * px.border, framed + strip + (lines or 1) * px.row + 2 * px.border
+    local room = screen_h - 2 * (px.margin + px.border) - framed - px.spacing
+    return math.max(px.row,
+        math.floor(math.min(framed / columns_of(rows), room / #rows)))
+end
+
+-- The height of lines rows of buttons (one when nil), each row_h high (px.row when nil).
+local function buttons_height(px, lines, row_h)
+    return (lines or 1) * (row_h or px.row)
+end
+
+-- The width and the height of the window for a side of a square, a strip that high and lines rows
+-- of buttons row_h high (see buttons_height).
+function Floating.size(square, px, strip, lines, row_h)
+    local framed = Floating.framedSide(square, px)
+    return framed + 2 * px.border,
+        framed + strip + buttons_height(px, lines, row_h) + 2 * px.border
 end
 
 -- The top left corner of a window w by h in its default place: centred, at the bottom.
@@ -83,8 +107,9 @@ end
 -- The parts of the window in rect window, for a side of a square and a strip strip high: window,
 -- inner (inside the border), board, buttons and, when strip_kind names it ("notation" or "chips"),
 -- the strip between the board and the buttons. Also frame, the board with the strips of
--- coordinates around it, for those to be added. The buttons take lines rows (one when nil).
-function Floating.rects(window, square, px, strip, strip_kind, lines)
+-- coordinates around it, for those to be added. The buttons take lines rows row_h high (see
+-- buttons_height).
+function Floating.rects(window, square, px, strip, strip_kind, lines, row_h)
     local side = FILES * square
     local left, top = window.x + px.border, window.y + px.border
     local g = px.gutter
@@ -93,7 +118,8 @@ function Floating.rects(window, square, px, strip, strip_kind, lines)
         window = window,
         inner = Rect.inset(window, px.border),
         board = { x = left + g, y = top + g, w = side, h = side },
-        buttons = { x = left, y = top + framed + strip, w = framed, h = (lines or 1) * px.row },
+        buttons = { x = left, y = top + framed + strip, w = framed,
+            h = buttons_height(px, lines, row_h) },
     }
     if strip_kind then
         rects[strip_kind] = { x = left, y = top + framed, w = framed, h = strip }
@@ -115,6 +141,21 @@ function Floating.placeButtons(rect, left, right, width)
     end
     for i = #right, 1, -1 do
         add(right[i], rect.x + rect.w - i * bw)
+    end
+    return list
+end
+
+-- The buttons of a grid (see columns_of) in rect, each { id, rect }: its rows one under another,
+-- each from the left edge, on the same columns, which share the width of rect.
+function Floating.placeGrid(rect, rows)
+    local columns, h = columns_of(rows), math.floor(rect.h / #rows)
+    local list = {}
+    for row, ids in ipairs(rows) do
+        for column, id in ipairs(ids) do
+            local x = Rect.columnEdge(rect, column - 1, columns)
+            list[#list + 1] = { id = id, rect = { x = x, y = rect.y + (row - 1) * h,
+                w = Rect.columnEdge(rect, column, columns) - x, h = h } }
+        end
     end
     return list
 end
