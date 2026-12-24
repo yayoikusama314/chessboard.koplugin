@@ -56,10 +56,15 @@ end
 -- covers, most visible on the gray squares. When the window covers new text (opening, growing) it
 -- uses "flashui": the region flashes once and the ghost goes. Uncovering text is clean without it.
 function Window:refresh(rect, covers_text)
+    self:refreshAs(covers_text and "flashui" or "ui", rect)
+end
+
+-- The same, with the refresh of KOReader given by its name.
+function Window:refreshAs(mode, rect)
     self.session:notePlace(function() return self.area:place() end)
     self.layout:setChips(Strip.chipWidths(self.session:chips()))
     Strip.settle(self.layout:movesRoom(), self.session)
-    UIManager:setDirty(self.view.dialog, covers_text and "flashui" or "ui", geom(rect))
+    UIManager:setDirty(self.view.dialog, mode, geom(rect))
 end
 
 -- KOReader's double tap holds every tap back for a while, and makes one gesture of two quick taps
@@ -509,13 +514,17 @@ end
 -- Ends the drag with the finger lifted at pos, if there is one. A window that moved is repainted
 -- whole, in the old place and the new one, and so is one that was hidden; one held by its move
 -- button and let go where it was loses its marks, and tells how it is moved.
+--
+-- A move uncovers the board and covers text at once. "flashui" leaves the driver to choose the
+-- waveform, which may not clean the old place; "full", kept to the region, always cleans it.
 function Window:drop(pos)
     local before = self.layout:rects()
     local hidden = self.layout:isHidden()
     local dividing = self.layout:isDividing()
     local moved, still, hint = self.layout:endDrag(pos.x, pos.y)
     if moved or hidden then
-        self:refresh(self.layout:dirtyRect(before), true)
+        local mode = self.layout:hasMoved(before) and "full" or "flashui"
+        self:refreshAs(mode, self.layout:dirtyRect(before))
         self:fitReader()
     elseif still then
         self:refresh(self.layout:dirtyRect())

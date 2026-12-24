@@ -241,6 +241,7 @@ layout:showRow(name)       layout:shownRow()
 layout:startDrag(x, y, flipped, locked)       layout:pressedButton()   layout:isHidden()
 layout:squareSize()        layout.labelSquares(flipped)
 layout:dirtyRect(previous_rects)
+layout:hasMoved(previous_rects)   -- whether the window is the same, as big, in another place
 layout:preferences()       layout:usePreferences(table)   -- the choices kept across books
 layout:setDrawer(open)     layout:isDrawerOpen()          -- split, the buttons behind the dots
 layout:setEdges(top, bottom)   layout:edges()   -- pixels kept free at the screen's edges, split
@@ -586,7 +587,7 @@ The only drag, moving the window, starts with `touch` and follows with `pan` and
 - `paintTo` is a function of the state: it changes nothing and gives the same result if called twice.
 - One repaint per user action. No timers to animate.
 - Only the region that changed is marked dirty: the window, or the union of the old and new regions when the window moves, resizes or changes state. Switching button rows repaints only the row.
-- Refresh `ui` (no flash) for normal use, and `flashui` on the window when it covers new text (opening and enlarging): on the Kindle's MTK screen, `ui` let the text show through the gray squares. Split, closing the drawer flashes the room beside the board too, so that the buttons that were there do not show under the moves.
+- Refresh `ui` (no flash) for normal use, and `flashui` on the window when it covers new text (opening and enlarging): on the Kindle's MTK screen, `ui` let the text show through the gray squares. Split, closing the drawer flashes the room beside the board too, so that the buttons that were there do not show under the moves. Moving the window, or its tile, uses `full` on the old and new places only: `flashui` leaves the waveform to the driver, and marks were left.
 - During a drag the window jumps to the new place on release, like KOReader's `MovableContainer`; it is not drawn along the way (on the Kindle, an outline following the finger lagged about 30 s). Only the move button is marked, once, as soon as the finger lands: painted directly on screen with a `fast` refresh and `forceRePaint`, like `Button:_doFeedbackHighlight`. KOReader only sends the first `pan` after about 35 dp of movement.
 - Sizes in design pixels: those of the window geometry in `model/sizes.lua`, which `ui/theme.lua` gives the interface as `Theme.SIZES` and the specs use as they are; those only for drawing in `ui/theme.lua`. Pixels of a 600×800 reference screen, scaled by `min(short side / 600, long side / 800)` so turning the screen does not change them. On a 6-inch screen one is about 0.18 mm. No sizes outside those two files.
 - Cache bitmaps are freed when the square size changes and when the book is closed.

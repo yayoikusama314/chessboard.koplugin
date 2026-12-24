@@ -80,7 +80,7 @@ local function h04(t, plugin)
             place_text(t.from) .. " -> " .. place_text(layout:rects().window))
         t:check(name .. " marks the move button, then repaints the old and new place with a flash",
             #t.repaints == 2 and lift_repainted(1)
-            and repainted(2, layout:dirtyRect({ window = t.from }), "flashui"), #t.repaints)
+            and repainted(2, layout:dirtyRect({ window = t.from }), "full"), #t.repaints)
         reader_untouched(name)
         t:check(name .. " does not move the reading", reading_position(plugin.ui) == t.position,
             reading_position(plugin.ui))

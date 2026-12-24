@@ -1034,4 +1034,12 @@ function Layout:dirtyRect(previous)
     return Rect.union(now, previous and previous.window or now)
 end
 
+-- Whether the window is the one of previous rects in another place: as big, so that it was
+-- neither restored nor resized.
+function Layout:hasMoved(previous)
+    local now, before = self:rects().window, previous.window
+    return now.w == before.w and now.h == before.h
+        and (now.x ~= before.x or now.y ~= before.y)
+end
+
 return Layout

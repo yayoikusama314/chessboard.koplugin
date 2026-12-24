@@ -956,6 +956,23 @@ test("the minimized tile is dragged as the window is, by the move button", funct
     assert(contains(dirty, from) and contains(dirty, now))
 end)
 
+test("the window has moved when it is the same in another place, not when it changed its size",
+    function()
+        local layout = new(632, 840)
+        local before = layout:rects()
+        eq(layout:hasMoved(before), false)
+        layout:moveTo(before.window.x, before.window.y - 40)
+        eq(layout:hasMoved(before), true)
+        layout:minimize()
+        eq(layout:hasMoved(before), false)
+        before = layout:rects()
+        drag_tile(layout, -200, -300)
+        eq(layout:hasMoved(before), true)
+        before = layout:rects()
+        drag_tile(layout, 0, 0)
+        eq(layout:hasMoved(before), false, "brought back by a tap")
+    end)
+
 test("the minimized tile let go with the finger on it, held or not, is a tap: the window comes"
     .. " back",
     function()
