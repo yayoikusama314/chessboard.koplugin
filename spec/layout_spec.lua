@@ -20,6 +20,14 @@ local function new(w, h, open)
     return layout
 end
 
+-- A layout with the sizes of ui/theme.lua, open.
+local function themed(size)
+    local layout = Layout.new{ screen_w = size[1], screen_h = size[2],
+        scale = Layout.scaleFor(size[1], size[2]), sizes = THEME_SIZES }
+    layout:setOpen(true)
+    return layout
+end
+
 -- Design pixels -------------------------------------------------------------------------------
 
 test("a design pixel grows with the screen, as the 600 by 800 one fits in it", function()
@@ -97,7 +105,7 @@ end)
 -- The buttons of the main row, from left to right.
 -- E01 put the fork button in the place of close, which went to the more row; issue #2 put
 -- minimize in the place of edit, which went to the more row too, and undo went to the right, by
--- the fork button; H12 put the games on its left.
+-- the fork button; H12 put the games on its left, while there is room for them.
 local MAIN_ROW = { "peek", "move", "minimize", "more", "games", "undo", "fork", "backward",
     "forward" }
 
@@ -139,7 +147,7 @@ end
 
 test("C2, E01 C6: eye, move, minimize and more from the left; games, undo, fork, backward and"
     .. " forward at the right", function()
-        local layout = new(632, 840)
+        local layout = themed({ 632, 840 })
         local row = layout:rects().buttons
         assert_buttons_fit(layout, SCALE)
         eq(ids_of(layout), MAIN_ROW)
@@ -147,6 +155,33 @@ test("C2, E01 C6: eye, move, minimize and more from the left; games, undo, fork,
         eq(layout:buttonRect("forward").x + layout:buttonRect("forward").w, row.x + row.w)
         eq(layout:buttonRect("peek"), layout:buttons()[1].rect)
         eq(layout:buttonRect("nothing"), nil)
+    end)
+
+test("H12: the main row leaves the games out, instead of narrowing its buttons for them, on a board"
+    .. " too small for them all; the more row always has them", function()
+        local without = {}
+        for _, id in ipairs(MAIN_ROW) do
+            without[#without + 1] = id ~= "games" and id or nil
+        end
+        local shown, left_out = 0, 0
+        for _, size in ipairs(SCREENS) do
+            local layout = themed(size)
+            while layout:resize(-1) do end
+            repeat
+                local fits = #MAIN_ROW * layout.px.button <= layout:rects().buttons.w
+                eq(ids_of(layout), fits and MAIN_ROW or without)
+                if fits then
+                    shown = shown + 1
+                    eq(layout:buttonRect("games").w, layout.px.button)
+                else
+                    left_out = left_out + 1
+                end
+                layout:showRow("more")
+                assert(layout:button("games"), "no games in the more row")
+                layout:showRow("main")
+            until not layout:resize(1)
+        end
+        assert(shown > 0 and left_out > 0, "only one of the two was checked")
     end)
 
 -- 6. Square board, equal squares ----------------------------------------------------------------
@@ -716,14 +751,14 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR and"
-    .. " settings above; back, flip, size, split and close at the right below (E01, issues #1"
+test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR, games"
+    .. " and settings above; back, flip, size, split and close at the right below (E01, issues #1"
     .. " and #2)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "settings", "back", "flip", "size",
-            "split", "close" })
+        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "games", "settings", "back", "flip",
+            "size", "split", "close" })
         local edit, back = layout:buttonRect("edit"), layout:buttonRect("back")
         eq(edit.x, back.x)
         eq(edit.y + edit.h, back.y)
@@ -738,7 +773,7 @@ test("the more button shows the buttons used less often in two rows: edit, reset
 
 test("H05 C1: the size button, in the more row, shows the size row: back, smaller and bigger",
     function()
-        local layout = new(632, 840)
+        local layout = themed({ 632, 840 })
         eq(layout:shownRow(), "main")
         layout:showRow("more")
         eq(tap_button(layout, "size"), { zone = "button", button = "size", opens = "size" })
@@ -1222,14 +1257,6 @@ test("Edit, H16: the color and the six pieces take the place of the strip of mov
 end)
 
 -- Kept rects -------------------------------------------------------------------------------------
-
--- A layout with the sizes of ui/theme.lua, open.
-local function themed(size)
-    local layout = Layout.new{ screen_w = size[1], screen_h = size[2],
-        scale = Layout.scaleFor(size[1], size[2]), sizes = THEME_SIZES }
-    layout:setOpen(true)
-    return layout
-end
 
 -- Checks that each change, made in turn, gives the layout fresh rects, and that until the next
 -- one the same rects come back.

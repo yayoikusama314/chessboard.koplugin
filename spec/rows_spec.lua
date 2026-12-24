@@ -51,7 +51,17 @@ test("a row counts its buttons, the upper ones included", function()
     eq(Rows.count("main"), 9)
     eq(Rows.count("size"), 3)
     eq(Rows.count("edit"), 11)
-    eq(Rows.count("more"), 10)
+    eq(Rows.count("more"), 11)
+end)
+
+test("the spare button of a row is one of it, and another row has it too", function()
+    local main = Rows.floating("main")
+    eq(main.spare, "games")
+    eq(main.right[#main.right], main.spare)
+    eq(Rows.floating("more").above[5], main.spare)
+    for _, name in ipairs({ "more", "size", "edit" }) do
+        eq(Rows.floating(name).spare, nil, name)
+    end
 end)
 
 test("only the more row has two rows of buttons under the board", function()

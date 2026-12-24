@@ -743,6 +743,21 @@ local function add_buttons(self, list, rect, left, right)
     end
 end
 
+-- The buttons at the right of a floating row, from the edge: without its spare one while the row
+-- does not fit under the board with it (see model/rows.lua).
+local function right_buttons(self, row)
+    if not row.spare or Floating.fitsOneRow(Rows.count(self.row), self.square, self.px) then
+        return row.right
+    end
+    local list = {}
+    for _, id in ipairs(row.right) do
+        if id ~= row.spare then
+            list[#list + 1] = id
+        end
+    end
+    return list
+end
+
 -- The buttons of the row shown while split, in the grid beside the board in the order its row
 -- says (Split.arrange): those that show in the grid, the three dots, or the back button they turn
 -- into, and, open, those of the drawer. The upper ones of the row (see model/rows.lua) are marked
@@ -793,7 +808,7 @@ function Layout:buttons()
         add_buttons(self, list, { x = under.x, y = under.y, w = under.w, h = half }, row.above, {})
         under = { x = under.x, y = under.y + half, w = under.w, h = under.h - half }
     end
-    add_buttons(self, list, under, left, row.right)
+    add_buttons(self, list, under, left, right_buttons(self, row))
     if upper then
         add_buttons(self, list, rects.notation, upper, {})
     end

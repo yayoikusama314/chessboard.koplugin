@@ -27,13 +27,14 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- the window back; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
 -- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
--- screen (model/settings.lua), and "close". A row with upper buttons puts
+-- screen (model/settings.lua), and "close". The spare button of a row is left out while they do
+-- not all fit at their usual width, as another row has it too. A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
-        right = { "forward", "backward", "fork", "undo", "games" } },
-    more = { above = { "edit", "reset", "cut", "qr", "settings" },
+        right = { "forward", "backward", "fork", "undo", "games" }, spare = "games" },
+    more = { above = { "edit", "reset", "cut", "qr", "games", "settings" },
         left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
@@ -73,7 +74,7 @@ local function contains_id(ids, id)
     return false
 end
 
--- A row under the board, by name: { left, right, upper }; nil when there is none.
+-- A row under the board, by name: { left, right, upper, above, spare }; nil when there is none.
 function Rows.floating(name)
     return FLOATING[name]
 end
@@ -84,7 +85,7 @@ function Rows.split(name)
     return SPLIT[name]
 end
 
--- How many buttons a row under the board has, the upper ones included.
+-- How many buttons a row under the board has, the upper ones and the spare one included.
 function Rows.count(name)
     local row = FLOATING[name]
     return #row.left + #row.right + #(row.upper or {}) + #(row.above or {})
