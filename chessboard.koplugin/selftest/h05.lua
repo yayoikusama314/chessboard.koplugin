@@ -43,8 +43,9 @@ local function h05(t, plugin)
         t:check("at its limit " .. id .. " does nothing", layout:squareSize() == square
             and #t.repaints == 0, #t.repaints)
     end
-    -- Taps name and checks it shows row; the more row has two rows of buttons, so going in or
-    -- out of it the window changes size and is repainted whole, flashing when it grows.
+    -- Taps name and checks it shows row; the more row has two rows of bigger buttons, so going in
+    -- or out of it the window changes size, goes up or back to its place, and is repainted whole,
+    -- flashing.
     local function row_shown(name, row, refresh)
         tap(name)
         t:check(name .. " shows the " .. row .. " row", layout:shownRow() == row,
@@ -61,10 +62,13 @@ local function h05(t, plugin)
     end)
     step(function()
         t:shot("open")
+        local place = layout:rects().window
         row_shown("more", "more", "flashui")
         UIManager:forceRePaint()
         t:shot("more_row")
-        row_shown("size", "size", "ui")
+        row_shown("size", "size", "flashui")
+        t:check("the window is back in its place", place_text(layout:rects().window)
+            == place_text(place), place_text(layout:rects().window))
         UIManager:forceRePaint()
         t:shot("size_row")
     end)

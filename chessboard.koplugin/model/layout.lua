@@ -608,20 +608,21 @@ function Layout:shownRow()
     return self.row
 end
 
--- Shows a row of buttons by its name. The window is shorter while a row fits in one line (see
--- model/rows.lua), and is kept on the screen when it grows back. Returns whether the window
--- changed size, or its buttons their place while split (they take more or less room from the
--- moves), and whether it grew.
+-- Shows a row of buttons by its name. The window is as high as the row needs (see
+-- model/rows.lua): with no room below for a higher one it goes up, and comes back to its place
+-- with the next. Returns whether the window changed size, or its buttons their place while split
+-- (they take more or less room from the moves), and whether it covers something else: it grew, or
+-- the board is in another place.
 function Layout:showRow(name)
     assert(Rows.floating(name) and (Rows.split(name) or not self.split), "no such row")
     local _, before = self:windowSize()
-    local buttons = self:rects().buttons
+    local rects = self:rects()
     self.row = name
     self.drawer = false
-    self:moveTo(self.x, self.y)
     local _, after = self:windowSize()
-    local moved = not Rect.same(buttons, self:rects().buttons) and self.split
-    return after ~= before or moved, after > before
+    local now = self:rects()
+    local moved = not Rect.same(rects.buttons, now.buttons) and self.split
+    return after ~= before or moved, after > before or not Rect.same(rects.board, now.board)
 end
 
 -- False for a button that would do nothing now, such as shrinking a board at its minimum.
@@ -671,9 +672,8 @@ end
 
 -- The rects of the floating window, with the strips of coordinates.
 local function floating_rects(self)
-    local w, h = self:windowSize()
-    local rects, frame = Floating.rects({ x = self.x, y = self.y, w = w, h = h }, self.square,
-        self.px, self:stripHeight(), strip_kind(self), button_rows(self))
+    local rects, frame = Floating.rects(self:fittedRect(self.x, self.y), self.square, self.px,
+        self:stripHeight(), strip_kind(self), button_rows(self))
     add_gutters(rects, frame, self.px.gutter)
     return rects
 end

@@ -332,15 +332,15 @@ local ROW_ENTERED = {
 }
 
 -- Shows another row of buttons in place of the one shown; only the row is repainted, unless the
--- board or the size of the window changed too, or changed is given. Grown, the window flashes
--- over the page.
+-- board or the size of the window changed too, or changed is given. The window flashes when it
+-- covers something else.
 local function show_row(self, name, changed)
     local before = self.layout:rects()
-    local resized, grew = self.layout:showRow(name)
+    local resized, covers = self.layout:showRow(name)
     local entered = ROW_ENTERED[name]
     local board_changed = entered and entered(self.session)
     local whole = changed or board_changed or resized
-    self:refresh(whole and self.layout:dirtyRect(before) or self.layout:rects().buttons, grew)
+    self:refresh(whole and self.layout:dirtyRect(before) or self.layout:rects().buttons, covers)
 end
 
 -- Ends editing with the position set up, and shows the main row again; nothing while the

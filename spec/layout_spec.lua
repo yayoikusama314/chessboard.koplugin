@@ -1257,6 +1257,28 @@ test("Edit: showing the row says whether the window changed size and grew, and l
     eq({ edit_row(-100):showRow("main") }, { false, false })
 end)
 
+test("H05: the window goes up for the more row when it has no room below, and back to its place"
+    .. " with another row; it flashes both times, as the board covers another part of the page",
+    function()
+        for _, size in ipairs({ { 632, 840 }, { 840, 632 } }) do
+            local layout = themed(size)
+            local before = layout:rects()
+            eq({ layout:showRow("more") }, { true, true })
+            assert(layout:rects().board.y < before.board.y, "not up")
+            eq({ layout:showRow("main") }, { true, true })
+            eq(layout:rects(), before)
+            layout:showRow("more")
+            layout:setOpen(false)
+            layout:setOpen(true)
+            eq(layout:rects(), before, "opened again")
+        end
+        -- With room below the board stays, and only growing flashes.
+        local layout = themed({ 632, 840 })
+        layout:moveTo(100, 100)
+        eq({ layout:showRow("more") }, { true, true })
+        eq({ layout:showRow("main") }, { true, false })
+    end)
+
 test("Edit: the color and the pieces are marked upper, and only those, wherever they go",
     function()
         local upper = {}
