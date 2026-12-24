@@ -34,8 +34,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork", "undo", "games" }, spare = "games" },
-    more = { above = { "edit", "reset", "cut", "qr", "games", "settings" },
-        left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
+    more = { above = { "games", "edit", "reset", "qr", "settings", "close" },
+        left = { Rows.BACK, "flip", "cut", "split", "size" }, right = {} },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },
         upper = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" } },

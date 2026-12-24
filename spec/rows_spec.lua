@@ -58,7 +58,7 @@ test("the spare button of a row is one of it, and another row has it too", funct
     local main = Rows.floating("main")
     eq(main.spare, "games")
     eq(main.right[#main.right], main.spare)
-    eq(Rows.floating("more").above[5], main.spare)
+    eq(Rows.floating("more").above[1], main.spare)
     for _, name in ipairs({ "more", "size", "edit" }) do
         eq(Rows.floating(name).spare, nil, name)
     end
