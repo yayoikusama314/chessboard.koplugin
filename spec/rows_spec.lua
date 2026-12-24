@@ -48,10 +48,10 @@ test("each split row has every button of its navigation", function()
 end)
 
 test("a row counts its buttons, the upper ones included", function()
-    eq(Rows.count("main"), 8)
+    eq(Rows.count("main"), 9)
     eq(Rows.count("size"), 3)
     eq(Rows.count("edit"), 11)
-    eq(Rows.count("more"), 11)
+    eq(Rows.count("more"), 10)
 end)
 
 test("only the more row has two rows of buttons under the board", function()

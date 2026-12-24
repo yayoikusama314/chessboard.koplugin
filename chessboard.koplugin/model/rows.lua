@@ -22,18 +22,18 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- of acting, and the back button of any row shows the main one again (in the editor's, dropping
 -- the position set up, which "save" keeps). "fork" goes back to the last
 -- fork of the line of moves, and "backward" and "forward" step along it; "undo" takes back the last
--- move of the line; "minimize" leaves only a small button in the corner of the screen, which brings
+-- move of the line; "games" opens the list of the games of the book (model/gamelist.lua);
+-- "minimize" leaves only a small button in the corner of the screen, which brings
 -- the window back; "more" opens a row with
 -- the buttons used less often, among them "cut", which deletes the variation shown, "qr", which
--- shows the game as a QR code that opens it on lichess, "games", which opens the list of the
--- games of the book (model/gamelist.lua), "settings", which opens the settings
+-- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
 -- screen (model/settings.lua), and "close". A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
-        right = { "forward", "backward", "fork", "undo" } },
-    more = { above = { "edit", "reset", "cut", "qr", "games", "settings" },
+        right = { "forward", "backward", "fork", "undo", "games" } },
+    more = { above = { "edit", "reset", "cut", "qr", "settings" },
         left = { Rows.BACK, "flip", "size", "split" }, right = { "close" } },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
     edit = { left = { Rows.BACK, "clear", "erase" }, right = { "save" },

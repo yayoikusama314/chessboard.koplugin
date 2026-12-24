@@ -97,8 +97,9 @@ end)
 -- The buttons of the main row, from left to right.
 -- E01 put the fork button in the place of close, which went to the more row; issue #2 put
 -- minimize in the place of edit, which went to the more row too, and undo went to the right, by
--- the fork button.
-local MAIN_ROW = { "peek", "move", "minimize", "more", "undo", "fork", "backward", "forward" }
+-- the fork button; H12 put the games on its left.
+local MAIN_ROW = { "peek", "move", "minimize", "more", "games", "undo", "fork", "backward",
+    "forward" }
 
 -- The buttons of the row shown that lie in an area.
 local function buttons_in(layout, area)
@@ -136,8 +137,8 @@ local function assert_buttons_fit(layout, scale)
     eq(count, #layout:buttons())
 end
 
-test("C2, E01 C6: eye, move, minimize and more from the left; undo, fork, backward and forward"
-    .. " at the right", function()
+test("C2, E01 C6: eye, move, minimize and more from the left; games, undo, fork, backward and"
+    .. " forward at the right", function()
         local layout = new(632, 840)
         local row = layout:rects().buttons
         assert_buttons_fit(layout, SCALE)
@@ -715,14 +716,14 @@ end
 
 local STEP = 6 -- SIZES.size_step on the emulator
 
-test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR, games"
-    .. " and settings above; back, flip, size, split and close at the right below (E01, issues #1"
+test("the more button shows the buttons used less often in two rows: edit, reset, cut, QR and"
+    .. " settings above; back, flip, size, split and close at the right below (E01, issues #1"
     .. " and #2)", function()
         local layout = new(632, 840)
         eq(tap_button(layout, "more"), { zone = "button", button = "more", opens = "more" })
         layout:showRow("more")
-        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "games", "settings", "back", "flip",
-            "size", "split", "close" })
+        eq(ids_of(layout), { "edit", "reset", "cut", "qr", "settings", "back", "flip", "size",
+            "split", "close" })
         local edit, back = layout:buttonRect("edit"), layout:buttonRect("back")
         eq(edit.x, back.x)
         eq(edit.y + edit.h, back.y)
