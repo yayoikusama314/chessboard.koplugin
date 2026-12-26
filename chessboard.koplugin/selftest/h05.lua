@@ -43,7 +43,7 @@ local function h05(t, plugin)
         t:check("at its limit " .. id .. " does nothing", layout:squareSize() == square
             and #t.repaints == 0, #t.repaints)
     end
-    -- Taps name and checks it shows row; the more row has two rows of bigger buttons, so going in
+    -- Taps name and checks it shows row; the more row has two rows of buttons, so going in
     -- or out of it the window changes size, goes up or back to its place, and is repainted whole,
     -- flashing.
     local function row_shown(name, row, refresh)

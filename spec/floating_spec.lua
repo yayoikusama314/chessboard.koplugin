@@ -6,7 +6,7 @@ local eq, test = Helper.eq, Helper.test
 
 -- Pixels of a small screen, 300 by 400, round numbers to follow the sums.
 local PX = { row = 40, button = 40, border = 2, margin = 10, min_square = 20, gutter = 10,
-    notation = 20, spacing = 5, minimized = 44 }
+    notation = 20, spacing = 5, minimized = 44, grid_button = 48 }
 local W, H = 300, 400
 
 test("the biggest square leaves room for the margins, the border, the strips and the rows",
@@ -42,8 +42,9 @@ end)
 -- Two rows of buttons, the longest of five.
 local GRID = { { "a", "b", "c", "d", "e" }, { "f", "g" } }
 
-test("the rows of a grid are as high as its columns are wide, while the window fits the screen",
-    function()
+test("the rows of a grid are as high as its buttons, or as its columns are wide when they are"
+    .. " narrower, while the window fits the screen", function()
+        eq(Floating.gridRow(30, PX, GRID, 500), 48) -- its columns are 260 / 5 = 52 wide
         eq(Floating.gridRow(25, PX, GRID, H), 44) -- 220 / 5
         eq(Floating.gridRow(25, PX, GRID, 335), 43) -- (335 - 24 - 220 - 5) / 2
         eq(Floating.gridRow(25, PX, GRID, 300), PX.row) -- never lower than a row

@@ -53,13 +53,14 @@ local function columns_of(rows)
     return columns
 end
 
--- How high each row of a grid of buttons (see columns_of) is under the board: as its columns are
--- wide, or as much as leaves the window on the screen, off its edges. Never lower than a row.
+-- How high each row of a grid of buttons (see columns_of) is under the board: px.grid_button, or
+-- less when its columns are narrower or the window would not fit the screen, off its edges. Never
+-- lower than a row.
 function Floating.gridRow(square, px, rows, screen_h)
     local framed = Floating.framedSide(square, px)
     local room = screen_h - 2 * (px.margin + px.border) - framed - px.spacing
     return math.max(px.row,
-        math.floor(math.min(framed / columns_of(rows), room / #rows)))
+        math.floor(math.min(px.grid_button, framed / columns_of(rows), room / #rows)))
 end
 
 -- The height of lines rows of buttons (one when nil), each row_h high (px.row when nil).

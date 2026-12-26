@@ -770,8 +770,8 @@ test("the more button shows the buttons used less often in two rows: games, edit
         eq(tap_button(layout, "close"), { zone = "button", button = "close" })
     end)
 
-test("H05: the buttons of the more row are as big as fit: side by side across the board, square"
-    .. " while the window fits the screen, and never smaller than those of the main row", function()
+test("H05: the buttons of the more row are a little bigger than those of the main row, as big on"
+    .. " every board while they fit, on columns across it", function()
         for _, size in ipairs({ { 632, 840 }, { 840, 632 }, { 1272, 1696 }, { 1696, 1272 } }) do
             local layout = themed(size)
             local screen = { x = 0, y = 0, w = size[1], h = size[2] }
@@ -782,7 +782,8 @@ test("H05: the buttons of the more row are as big as fit: side by side across th
                 local columns = #Rows.floating("more").above
                 assert(contains(screen, rects.window), "off the screen")
                 local h = layout:buttonRect("games").h
-                assert(h >= layout.px.button and h <= rects.buttons.w / columns, "height " .. h)
+                assert(h >= layout.px.button and h <= layout.px.grid_button
+                    and h <= rects.buttons.w / columns, "height " .. h)
                 for i, button in ipairs(layout:buttons()) do
                     eq(button.rect.x, layout:buttons()[1 + (i - 1) % columns].rect.x, button.id)
                     assert(math.abs(button.rect.w - rects.buttons.w / columns) < 1, button.id)
@@ -794,8 +795,13 @@ test("H05: the buttons of the more row are as big as fit: side by side across th
             until not layout:resize(1)
         end
         local layout = themed({ 632, 840 })
-        layout:showRow("more")
-        eq(layout:buttonRect("games").h, 67) -- 41, as in the main row, before December 2026
+        for _ = 1, 2 do -- on the default board and on the biggest
+            eq(layout:buttonRect("peek").h, 41)
+            layout:showRow("more")
+            eq(layout:buttonRect("games").h, 50)
+            layout:showRow("main")
+            layout:resize(100)
+        end
     end)
 
 test("H05 C1: the size button, in the more row, shows the size row: back, smaller and bigger",

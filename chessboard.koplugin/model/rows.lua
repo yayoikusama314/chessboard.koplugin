@@ -31,8 +31,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- not all fit at their usual width, as another row has it too. A row with upper buttons puts
 -- them after the others when they all fit there at their usual width, and the window has no strip
 -- of moves while it shows; else, from the left, in the place of the strip. A row with above
--- buttons is a grid of two rows, those above and the left ones under them, as big as fit across
--- the board, and has no strip either.
+-- buttons is a grid of two rows, those above and the left ones under them, on the same columns
+-- across the board, and has no strip either.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork", "undo", "games" }, spare = "games" },

@@ -62,6 +62,7 @@ function Layout.new(args)
     self.px = {
         row = px(sizes.row, scale),
         button = px(sizes.button, scale),
+        grid_button = px(sizes.grid_button or sizes.row, scale),
         border = px(sizes.border, scale),
         margin = px(sizes.margin, scale),
         min_square = px(sizes.min_square, scale),
