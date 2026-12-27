@@ -115,6 +115,20 @@ test("a text with a move that cannot be played plays none, and says which", func
     eq({ line_of(session) }, { "e2e4", 1 })
 end)
 
+test("an edit going on stays when no move is played, and ends when they are", function()
+    local session = session_of("e2e4")
+    session:startEdit()
+    session:clearBoard()
+    local edited = session:view()
+    for _, text in ipairs({ "White is better", "2.Nf3", "1...Ke3" }) do
+        eq(session:loadMoves(text), nil)
+        eq(session:view(), edited)
+    end
+    eq(session:loadMoves("1...e5"), 1)
+    eq(session:isEditing(), false)
+    eq({ line_of(session) }, { "e2e4 e7e5", 2 })
+end)
+
 test("E06 C3: each move read has its number and side, when the text tells them", function()
     local reads = Movetext.read("4…Re3 5 Rg8 Rd3")
     eq(reads[1], { san = "Re3", number = 4, color = "b" })

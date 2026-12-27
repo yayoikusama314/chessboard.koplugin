@@ -602,10 +602,9 @@ end
 -- as if they were played on the board one by one: the position shown is the one after the last.
 -- Moves that differ from the line start a variation. All or none: the number of moves played; or
 -- nil, the i18n key of why none was, and the move that cannot be played as the book writes it
--- (Movetext.name), if it was that. The side of the first move is checked, when the text marks it;
--- its number is not.
+-- (Movetext.name), if it was that; then an edit going on stays, which playing them ends. The side
+-- of the first move is checked, when the text marks it; its number is not.
 function Session:loadMoves(text)
-    self:interrupt()
     local reads = Movetext.read(text)
     if #reads == 0 then
         return nil, "The text selected has no moves."
@@ -619,6 +618,7 @@ function Session:loadMoves(text)
     if not moves then
         return nil, "%1 cannot be played on the board: nothing was loaded.", Movetext.name(refused)
     end
+    self:interrupt()
     for _, move in ipairs(moves) do
         assert(self.game:play(move))
     end
