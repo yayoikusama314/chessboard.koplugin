@@ -147,15 +147,17 @@ function Floating.placeButtons(rect, left, right, width)
 end
 
 -- The buttons of a grid (see columns_of) in rect, each { id, rect }: its rows one under another,
--- each from the left edge, on the same columns, which share the width of rect.
+-- each side by side from the left edge, square, or narrower, all of them, when the longest row
+-- does not fit.
 function Floating.placeGrid(rect, rows)
-    local columns, h = columns_of(rows), math.floor(rect.h / #rows)
+    local h = math.floor(rect.h / #rows)
+    local width = math.min(h, math.floor(rect.w / columns_of(rows)))
     local list = {}
     for row, ids in ipairs(rows) do
-        for column, id in ipairs(ids) do
-            local x = Rect.columnEdge(rect, column - 1, columns)
-            list[#list + 1] = { id = id, rect = { x = x, y = rect.y + (row - 1) * h,
-                w = Rect.columnEdge(rect, column, columns) - x, h = h } }
+        local top = rect.y + (row - 1) * h
+        for _, placed in ipairs(Floating.placeButtons(Rect.band(rect, top, top + h), ids, {},
+                width)) do
+            list[#list + 1] = placed
         end
     end
     return list

@@ -4,8 +4,8 @@
 local Sizes = {
     row = 39,       -- height of the button row under the board
     button = 39,    -- button width
-    grid_button = 48, -- side of the buttons of the more row, floating, a little bigger than those
-                      -- of the main one (H05)
+    grid_button = 47, -- side of the buttons of the more row, floating, a fifth bigger than those of
+                      -- the main one (H05)
     border = 2,     -- window frame
     margin = 11,    -- gap to the screen edge
     min_square = 29, -- leaves room in the buttons for the square of a held one (ui/kit.lua)

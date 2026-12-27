@@ -32,9 +32,8 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- them after the left ones when they all fit there at their usual width, and the window has no
 -- strip of moves while it shows; else, from the left, in the place of the strip. The editor's has
 -- the eye, move and minimize where the main row has them, to see the diagram of the book that is
--- being copied. A row with above
--- buttons is a grid of two rows, those above and the left ones under them, on the same columns
--- across the board, and has no strip either.
+-- being copied. A row with above buttons is a grid of two rows, those above and the left ones under
+-- them, together from the left on the same columns, and has no strip either.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork", "undo", "games" }, spare = "games" },

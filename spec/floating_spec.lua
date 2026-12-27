@@ -56,9 +56,9 @@ test("the window grows with the height of its rows of buttons", function()
     eq(Floating.rects(window, 25, PX, 5, nil, 2, 44).buttons, { x = 40, y = 300, w = 220, h = 88 })
 end)
 
-test("the buttons of a grid go on the same columns in every row, together and as wide as it",
+test("the buttons of a grid go together from the left, square, on the same columns in every row",
     function()
-        local list = Floating.placeGrid({ x = 40, y = 300, w = 222, h = 88 }, GRID)
+        local list = Floating.placeGrid({ x = 40, y = 300, w = 260, h = 88 }, GRID)
         local ids, rects = {}, {}
         for i, placed in ipairs(list) do
             ids[i], rects[placed.id] = placed.id, placed.rect
@@ -66,10 +66,13 @@ test("the buttons of a grid go on the same columns in every row, together and as
         eq(ids, { "a", "b", "c", "d", "e", "f", "g" })
         eq(rects.a, { x = 40, y = 300, w = 44, h = 44 })
         eq(rects.b, { x = 84, y = 300, w = 44, h = 44 })
-        eq(rects.c, { x = 128, y = 300, w = 45, h = 44 }) -- 222 in 5: some a pixel wider
-        eq(rects.e.x + rects.e.w, 262)
+        eq(rects.e, { x = 216, y = 300, w = 44, h = 44 })
         eq(rects.f, { x = 40, y = 344, w = 44, h = 44 })
         eq(rects.g, { x = 84, y = 344, w = 44, h = 44 })
+        -- Narrower, all of them, when the longest row does not fit.
+        list = Floating.placeGrid({ x = 40, y = 300, w = 202, h = 88 }, GRID)
+        eq(list[5].rect, { x = 200, y = 300, w = 40, h = 44 })
+        eq(list[7].rect, { x = 80, y = 344, w = 40, h = 44 })
     end)
 
 test("the window starts centred at the bottom, and stays on the screen off its edges", function()
