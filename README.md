@@ -30,7 +30,7 @@ A KOReader plugin for reading chess books: an interactive board that floats **ov
 
 <img src="screenshots/split.png" width="300" alt="The screen split: the book above; below, the board and the tree of moves, with the chips of a fork"/> <img src="screenshots/dark.png" width="300" alt="The split screen drawn dark"/>
 
-<img src="screenshots/minimized.png" width="300" alt="The board minimized to a tile in the bottom right corner, the page free to read"/>
+<img src="screenshots/minimized.png" width="300" alt="The board minimized to a tile in the bottom right corner, the page free to read"/> <img src="screenshots/games.png" width="300" alt="The games of the book, dark: seven lines of the Sicilian, each with its moves and its page"/>
 
 ## Install
 
