@@ -57,8 +57,10 @@ return {
         "Las líneas seleccionadas en el libro se juegan en más casos: una variante sola, con "
         .. "comentarios en el medio y con más formas de escribir las jugadas.",
     ["Dark mode is now in the settings."] = "El modo oscuro ahora está en los ajustes.",
-    ["The buttons under the three dots are bigger, in a new order."] =
-        "Los botones de los tres puntos son más grandes y están en otro orden.",
+    ["The buttons under the three dots, in a new order, and those of the position editor "
+        .. "are bigger."] =
+        "Los botones de los tres puntos, en otro orden, y los del editor de posiciones son más "
+        .. "grandes.",
     ["While you set up a position you can hide, move and minimize the board, to see the "
         .. "diagram you are copying."] =
         "Mientras armas una posición puedes ocultar, mover y minimizar el tablero, para ver el "

@@ -38,10 +38,17 @@ function Floating.fitsOneRow(count, square, px)
     return count * px.button <= Floating.framedSide(square, px)
 end
 
--- The height of the strip of moves, or, with one_row (the row shown takes all its buttons in one
--- row), of the gap that sets them apart from the board in its place.
-function Floating.stripHeight(one_row, px)
-    return one_row and px.spacing or px.notation
+-- The height of the strip of moves, or, with none (the row shown leaves it out), of the gap that
+-- sets the buttons apart from the board in its place.
+function Floating.stripHeight(none, px)
+    return none and px.spacing or px.notation
+end
+
+-- The height of the strip with the editor's color and pieces, for a row of count buttons in all:
+-- px.tools, or more on a big board, as wide as each would be with all of them side by side, up to
+-- a row.
+function Floating.toolsHeight(count, square, px)
+    return Rect.clamp(math.floor(Floating.framedSide(square, px) / count), px.tools, px.row)
 end
 
 -- How many columns a grid of buttons has: rows, a list of lists of ids, on as many as the longest.
@@ -53,12 +60,12 @@ local function columns_of(rows)
     return columns
 end
 
--- How high each row of a grid of buttons (see columns_of) is under the board: px.grid_button, or
--- less when its columns are narrower or the window would not fit the screen, off its edges. Never
--- lower than a row.
-function Floating.gridRow(square, px, rows, screen_h)
+-- How high each row of a grid of buttons (see columns_of) is under the board and a strip strip
+-- high (px.spacing when nil): px.grid_button, or less when its columns are narrower or the window
+-- would not fit the screen, off its edges. Never lower than a row.
+function Floating.gridRow(square, px, rows, screen_h, strip)
     local framed = Floating.framedSide(square, px)
-    local room = screen_h - 2 * (px.margin + px.border) - framed - px.spacing
+    local room = screen_h - 2 * (px.margin + px.border) - framed - (strip or px.spacing)
     return math.max(px.row,
         math.floor(math.min(px.grid_button, framed / columns_of(rows), room / #rows)))
 end

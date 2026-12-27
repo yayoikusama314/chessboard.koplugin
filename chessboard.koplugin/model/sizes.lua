@@ -4,14 +4,16 @@
 local Sizes = {
     row = 39,       -- height of the button row under the board
     button = 39,    -- button width
-    grid_button = 47, -- side of the buttons of the more row, floating, a fifth bigger than those of
-                      -- the main one (H05)
+    grid_button = 47, -- side of the buttons of every row but the main one, floating, a fifth bigger
+                      -- than those of the main one (H05, H10)
     border = 2,     -- window frame
     margin = 11,    -- gap to the screen edge
     min_square = 29, -- leaves room in the buttons for the square of a held one (ui/kit.lua)
     size_step = 6,  -- how much the side of a square changes with each tap on smaller or bigger
     gutter = 14,    -- strips for the coordinates outside the board; 0 puts them on the squares
     notation = 26,  -- strip with the last moves, between the board and the buttons (H16)
+    tools = 31,     -- the one with the color and the pieces of the editor in its place, floating, a
+                    -- fifth higher (H10)
     spacing = 8,    -- gap between the board and a row of buttons right under it, so that their
                     -- white cards do not run into the white border of the board; split, also
                     -- between the room beside the board and the edge of the screen

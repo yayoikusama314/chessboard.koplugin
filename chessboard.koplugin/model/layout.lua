@@ -42,8 +42,10 @@ end
 -- edge), min_square, size_step (how much the side of a square changes with each step of resize),
 -- gutter (the strips around the board where the coordinates go; 0 or nil to put them on the
 -- squares), notation (height of the strip with the last moves, between the board and
--- the buttons; 0 or nil for none), spacing (the gap left in place of the strip when a row
--- takes it, and between the board and its buttons while split; 0 or nil for none), divider (how
+-- the buttons; 0 or nil for none), tools (that of the strip with the upper buttons of a row, in
+-- its place; a row when nil), grid_button (the side of the buttons of every row but the main one
+-- while floating; a row when nil), spacing (the gap left in place of the strip when a row has
+-- none, and between the board and its buttons while split; 0 or nil for none), divider (how
 -- thick the divider of the split is), split_button (the biggest side of a button while split; 0
 -- or nil for no limit), split_cell (the comfortable side of a button by priority while split, the
 -- least before a column of them is dropped, and what the least room beside the board in landscape
@@ -69,6 +71,7 @@ function Layout.new(args)
         size_step = px(sizes.size_step, scale),
         gutter = optional_px(sizes.gutter, scale),
         notation = optional_px(sizes.notation, scale),
+        tools = px(sizes.tools or sizes.row, scale),
         spacing = optional_px(sizes.spacing, scale),
         divider = optional_px(sizes.divider, scale),
         -- The least room beside the board while split, by the axis of the split.
@@ -159,37 +162,39 @@ function Layout:framedSide()
     return Floating.framedSide(self.square, self.px)
 end
 
--- True when the row shown has upper buttons and there is room for all of them in the row under
--- the board, at their usual width.
-function Layout:isOneRow()
-    local upper = Rows.floating(self.row).upper
-    return upper ~= nil and Floating.fitsOneRow(Rows.count(self.row), self.square, self.px)
-end
-
--- Whether the row shown has no strip of moves: it takes all its buttons in one row, or has two
--- rows of them (see model/rows.lua).
+-- Whether the row shown has no strip between the board and its buttons: it has two rows of them
+-- (see model/rows.lua).
 local function strip_less(self)
-    return self:isOneRow() or Rows.lines(self.row) > 1
+    return Rows.lines(self.row) > 1
 end
 
--- The height of the strip of moves, or, while the row shown leaves it out, of the gap that sets
--- the buttons apart from the board in its place.
+-- The height of the strip between the board and the buttons: that of the upper buttons of the row
+-- shown, or of the moves; or, while the row leaves it out, of the gap in its place.
 function Layout:stripHeight()
+    if Rows.floating(self.row).upper then
+        return Floating.toolsHeight(Rows.count(self.row), self.square, self.px)
+    end
     return Floating.stripHeight(strip_less(self), self.px)
 end
 
--- The rows of the grid the row shown lays its buttons in, from the top; nil for a row that is not
--- a grid (see model/rows.lua).
-local function grid_rows(self)
-    local row = Rows.floating(self.row)
-    return row.above and { row.above, row.left }
+local function concat(a, b)
+    local all = { unpack(a) }
+    for _, id in ipairs(b) do
+        all[#all + 1] = id
+    end
+    return all
 end
 
--- How many rows of buttons the row shown has under the board, and how high each one is.
+-- How many rows of buttons the row shown has under the board, and how high each one is: every row
+-- but the main one has bigger buttons (see Floating.gridRow).
 local function button_rows(self)
-    local grid = grid_rows(self)
-    return Rows.lines(self.row),
-        grid and Floating.gridRow(self.square, self.px, grid, self.screen_h) or self.px.row
+    if self.row == Rows.MAIN then
+        return 1, self.px.row
+    end
+    local row = Rows.floating(self.row)
+    local lines = { concat(row.left, row.right), row.above }
+    return #lines, Floating.gridRow(self.square, self.px, lines, self.screen_h,
+        self:stripHeight())
 end
 
 -- The width and the height of the floating window.
@@ -231,13 +236,14 @@ function Layout:canResize(steps)
 end
 
 -- Grows (steps > 0) or shrinks the board by some steps, up to its limits. The top left corner
--- stays, unless the window would go off the screen. True when the size changed.
+-- stays where it shows, unless the window would go off the screen. True when the size changed.
 function Layout:resize(steps)
     if not self:canResize(steps) then
         return false
     end
+    local shown = self:fittedRect(self.x, self.y)
     self.square = self:resizedSquare(steps)
-    self:moveTo(self.x, self.y)
+    self:moveTo(shown.x, shown.y)
     return true
 end
 
@@ -662,7 +668,7 @@ end
 
 -- What the strip of the floating window between the board and the buttons holds: "chips" on a
 -- fork, unless the row shown has upper buttons to put there; "notation" else; nil when there is
--- no strip, or the row takes all its buttons in one row.
+-- no strip.
 local function strip_kind(self)
     if self:stripHeight() <= 0 or strip_less(self) then
         return nil
@@ -737,14 +743,6 @@ function Layout:movesRoom()
     return room
 end
 
-local function concat(a, b)
-    local all = { unpack(a) }
-    for _, id in ipairs(b) do
-        all[#all + 1] = id
-    end
-    return all
-end
-
 -- A button as buttons() gives it, at the end of list.
 local function add_button(self, list, id, rect)
     list[#list + 1] = { id = id, enabled = self:isEnabled(id), rect = rect }
@@ -757,10 +755,11 @@ local function add_placed(self, list, all_placed)
     end
 end
 
--- Adds to list the buttons side by side in rect, at their usual width or narrower (see
--- Floating.placeButtons).
+-- Adds to list the buttons side by side in rect, at the width of those of the row shown, square
+-- but in the main one, or narrower (see Floating.placeButtons).
 local function add_buttons(self, list, rect, left, right)
-    add_placed(self, list, Floating.placeButtons(rect, left, right, self.px.button))
+    local width = self.row == Rows.MAIN and self.px.button or self:rects().buttons.h
+    add_placed(self, list, Floating.placeButtons(rect, left, right, width))
 end
 
 -- The buttons at the right of a floating row, from the edge: without its spare one while the row
@@ -815,20 +814,14 @@ function Layout:buttons()
     elseif self.split then
         return split_buttons(self)
     end
-    local rects, list = self:rects(), {}
-    local grid = grid_rows(self)
-    if grid then
-        add_placed(self, list, Floating.placeGrid(rects.buttons, grid))
+    local rects, list, row = self:rects(), {}, Rows.floating(self.row)
+    if row.above then
+        add_placed(self, list, Floating.placeGrid(rects.buttons, { row.above, row.left }))
         return list
     end
-    local row = Rows.floating(self.row)
-    local left, upper = row.left, row.upper
-    if upper and not rects.notation then
-        left, upper = concat(left, upper), nil
-    end
-    add_buttons(self, list, rects.buttons, left, right_buttons(self, row))
-    if upper then
-        add_buttons(self, list, rects.notation, upper, {})
+    add_buttons(self, list, rects.buttons, row.left, right_buttons(self, row))
+    if row.upper then
+        add_buttons(self, list, rects.notation, row.upper, {})
     end
     for _, button in ipairs(list) do
         button.upper = Rows.isUpper(self.row, button.id) or nil

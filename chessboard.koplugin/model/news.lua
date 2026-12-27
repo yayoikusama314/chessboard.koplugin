@@ -13,7 +13,8 @@ local RELEASES = {
                 .. "button with the books opens the list.",
             "Open the book again and the board is as you left it.",
             "Dark mode is now in the settings.",
-            "The buttons under the three dots are bigger, in a new order.",
+            "The buttons under the three dots, in a new order, and those of the position editor "
+                .. "are bigger.",
             "While you set up a position you can hide, move and minimize the board, to see the "
                 .. "diagram you are copying.",
             "Lines selected in the book play in more cases: a variation by itself, comments in "

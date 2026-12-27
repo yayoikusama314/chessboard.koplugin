@@ -770,33 +770,60 @@ test("the more button shows the buttons used less often in two rows: games, edit
         eq(tap_button(layout, "close"), { zone = "button", button = "close" })
     end)
 
+-- Calls check with a layout that shows a row, on every size of board of several screens, and
+-- checks that its window is on the screen.
+local function on_every_board(row, check)
+    for _, size in ipairs({ { 632, 840 }, { 840, 632 }, { 1272, 1696 }, { 1696, 1272 } }) do
+        local layout = themed(size)
+        while layout:resize(-1) do end
+        repeat
+            layout:showRow(row)
+            assert(contains({ x = 0, y = 0, w = size[1], h = size[2] }, layout:rects().window),
+                "off the screen")
+            check(layout, layout:rects())
+            layout:showRow("main")
+        until not layout:resize(1)
+    end
+end
+
 test("H05: the buttons of the more row are a fifth bigger than those of the main row, as big on"
     .. " every board while they fit, together from the left", function()
-        for _, size in ipairs({ { 632, 840 }, { 840, 632 }, { 1272, 1696 }, { 1696, 1272 } }) do
-            local layout = themed(size)
-            local screen = { x = 0, y = 0, w = size[1], h = size[2] }
-            while layout:resize(-1) do end
-            repeat
-                layout:showRow("more")
-                local rects = layout:rects()
-                local columns = #Rows.floating("more").above
-                assert(contains(screen, rects.window), "off the screen")
-                local h = layout:buttonRect("games").h
-                assert(h >= layout.px.button and h <= layout.px.grid_button
-                    and h <= rects.buttons.w / columns, "height " .. h)
-                for i, button in ipairs(layout:buttons()) do
-                    local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
-                    eq(button.rect, { x = rects.buttons.x + column * h,
-                        y = rects.buttons.y + row * h, w = h, h = h }, button.id)
+        on_every_board("more", function(layout, rects)
+            local columns = #Rows.floating("more").above
+            local h = layout:buttonRect("games").h
+            assert(h >= layout.px.button and h <= layout.px.grid_button
+                and h <= rects.buttons.w / columns, "height " .. h)
+            for i, button in ipairs(layout:buttons()) do
+                local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
+                eq(button.rect, { x = rects.buttons.x + column * h,
+                    y = rects.buttons.y + row * h, w = h, h = h }, button.id)
+            end
+        end)
+    end)
+
+test("H05, H10: the buttons of the size row and of the editor's are as big as those of the more"
+    .. " row, narrower only when they do not fit, and never lower than a row", function()
+        for _, row in ipairs({ "size", "edit" }) do
+            on_every_board(row, function(layout, rects)
+                local px = layout.px
+                local under = buttons_in(layout, rects.buttons)
+                local fit = math.min(px.grid_button, math.floor(rects.buttons.w / #under))
+                for _, button in ipairs(under) do
+                    eq({ button.rect.w, button.rect.h }, { fit, math.max(px.row, fit) }, button.id)
                 end
-                layout:showRow("main")
-            until not layout:resize(1)
+            end)
         end
+    end)
+
+test("H05, H10: only the main row keeps its size, on the default board and on the biggest",
+    function()
         local layout = themed({ 632, 840 })
-        for _ = 1, 2 do -- on the default board and on the biggest
-            eq(layout:buttonRect("peek").h, 41)
-            layout:showRow("more")
-            eq(layout:buttonRect("games").h, 49)
+        for _ = 1, 2 do
+            for row, side in pairs({ main = 41, more = 49, size = 49, edit = 49 }) do
+                layout:showRow(row)
+                local rect = layout:buttons()[1].rect
+                eq({ rect.w, rect.h }, { side, side }, row)
+            end
             layout:showRow("main")
             layout:resize(100)
         end
@@ -832,6 +859,18 @@ test("H05 C3: each step changes the side of the squares by the size step, and th
         eq(layout:resize(1), true)
         eq(layout:squareSize(), square + STEP)
         eq(layout:rects().window.x, 100); eq(layout:rects().window.y, 100)
+    end)
+
+test("H05 C3: from the size row too, where the window is higher and may have gone up for it",
+    function()
+        local layout = themed({ 632, 840 })
+        layout:showRow("size")
+        local before = layout:rects().window
+        for _, steps in ipairs({ -1, 1 }) do
+            layout:resize(steps)
+            local now = layout:rects().window
+            eq({ now.x, now.y }, { before.x, before.y })
+        end
     end)
 
 test("H05 C4: the board stays square and the row keeps its height", function()
@@ -944,11 +983,8 @@ end)
 
 -- The color and the six pieces of the edit row.
 local EDIT_UPPER = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" }
--- The buttons of the editor's row in one row under the board: the upper ones between those at the
--- left and those at the right.
-local EDIT_ONE_ROW = { "back", "peek", "move", "minimize" }
-for _, id in ipairs(EDIT_UPPER) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
-for _, id in ipairs({ "clear", "erase", "save" }) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
+-- Those of the row under them.
+local EDIT_UNDER = { "back", "peek", "move", "minimize", "clear", "erase", "save" }
 
 -- Minimized (issue #2) ------------------------------------------------------------------------
 
@@ -1160,11 +1196,20 @@ test("Edit: the edit button, in the more row, shows the edit row, which starts w
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
     end)
 
-test("Edit: without a strip of moves, the color and the pieces go in the row below", function()
-    local layout = new(632, 840)
-    layout:showRow("edit")
-    eq(ids_of(layout), EDIT_ONE_ROW)
-end)
+test("Edit: the color and the pieces go over the other buttons, with a strip of moves or not",
+    function()
+        for _, layout in ipairs({ new(632, 840), themed({ 632, 840 }) }) do
+            layout:showRow("edit")
+            local rects = layout:rects()
+            for area, ids in pairs({ notation = EDIT_UPPER, buttons = EDIT_UNDER }) do
+                local found = {}
+                for i, button in ipairs(buttons_in(layout, rects[area])) do
+                    found[i] = button.id
+                end
+                eq(found, ids)
+            end
+        end
+    end)
 
 -- H16: the strip with the last moves --------------------------------------------------------
 
@@ -1212,74 +1257,53 @@ end)
 
 -- Decided on 16 November 2026: the color and the pieces go up, in the place of the strip of moves,
 -- so they are not so narrow with a small board.
--- The edit row with a strip of moves and buttons of 39, and the board at its biggest or smallest.
-local NOTATION_39 = { gutter = 14, notation = 26, button = 39, spacing = 8 }
-
+-- The edit row with the board at its size, its biggest or its smallest.
 local function edit_row(steps)
-    local layout = with_sizes(632, 840, NOTATION_39)
+    local layout = themed({ 632, 840 })
     layout:resize(steps)
     layout:showRow("edit")
     return layout
 end
 
-test("Edit: when all its buttons fit under the board at their width, they go in one row and the "
-    .. "window has no strip of moves", function()
-    local layout = edit_row(100)
-    local main_h = with_sizes(632, 840, NOTATION_39)
-    main_h:resize(100)
-    local r = layout:rects()
-    eq(layout:isOneRow(), true); eq(r.notation, nil)
-    eq(ids_of(layout), EDIT_ONE_ROW)
-    for _, button in ipairs(layout:buttons()) do
-        eq(button.rect.w, 41, button.id) -- 39 on the emulator
-        assert(contains(r.buttons, button.rect), button.id)
-    end
-    -- A strip of 26 and a gap of 8 on the emulator.
-    eq(r.buttons.y, r.board_frame.y + r.board_frame.h + 8)
-    eq(r.window.h, main_h:rects().window.h - 27 + 8)
-    eq(layout:hit(r.buttons.x + 2, r.buttons.y - 2, false), { zone = "board" })
-end)
-
-test("Edit: when they do not fit, the color and the pieces stay in the place of the strip",
-    function()
-        local layout = edit_row(-100)
-        eq(layout:isOneRow(), false)
-        eq(#buttons_in(layout, layout:rects().notation), #EDIT_UPPER)
+test("H10: the strip of the color and the pieces is a fifth higher than that of the moves, and "
+    .. "grows with the board up to a row; they are as wide as the buttons under them", function()
+        eq(themed({ 632, 840 }):rects().notation.h, 27)
+        eq(edit_row(0):rects().notation.h, 33)
+        eq(edit_row(-100):rects().notation.h, 33)
+        eq(edit_row(100):rects().notation.h, 41)
+        on_every_board("edit", function(layout, rects)
+            assert(rects.notation.h >= layout.px.tools and rects.notation.h <= layout.px.row)
+            for _, id in ipairs(EDIT_UPPER) do
+                eq(layout:buttonRect(id).w, layout:buttonRect("back").w, id)
+            end
+        end)
     end)
 
-test("Edit: showing the row says whether the window changed size and grew, and leaving it keeps "
-    .. "the window on the screen", function()
-    local layout = with_sizes(632, 840, NOTATION_39)
-    layout:resize(100)
-    eq({ layout:showRow("edit") }, { true, false })
-    layout:moveTo(0, 10000)
-    local bottom = layout:rects().window.y + layout:rects().window.h
-    eq({ layout:showRow("main") }, { true, true })
-    eq(layout:rects().window.y + layout:rects().window.h, bottom)
-    eq({ layout:showRow("size") }, { false, false })
-    eq({ edit_row(-100):showRow("main") }, { false, false })
-end)
-
-test("H05: the window goes up for the more row when it has no room below, and back to its place"
-    .. " with another row; it flashes both times, as the board covers another part of the page",
-    function()
-        for _, size in ipairs({ { 632, 840 }, { 840, 632 } }) do
-            local layout = themed(size)
-            local before = layout:rects()
-            eq({ layout:showRow("more") }, { true, true })
-            assert(layout:rects().board.y < before.board.y, "not up")
-            eq({ layout:showRow("main") }, { true, true })
-            eq(layout:rects(), before)
-            layout:showRow("more")
-            layout:setOpen(false)
-            layout:setOpen(true)
-            eq(layout:rects(), before, "opened again")
+test("H05, H10: the window goes up for any other row than the main one when it has no room below,"
+    .. " and back to its place with it; it flashes both times, as the board covers another part of"
+    .. " the page", function()
+        for _, row in ipairs({ "more", "size", "edit" }) do
+            for _, size in ipairs({ { 632, 840 }, { 840, 632 } }) do
+                local layout = themed(size)
+                for _ = 1, 2 do -- the default board and the biggest
+                    local before = layout:rects()
+                    eq({ layout:showRow(row) }, { true, true }, row)
+                    assert(layout:rects().board.y < before.board.y, "not up")
+                    eq({ layout:showRow("main") }, { true, true }, row)
+                    eq(layout:rects(), before)
+                    layout:showRow(row)
+                    layout:setOpen(false)
+                    layout:setOpen(true)
+                    eq(layout:rects(), before, "opened again")
+                    layout:resize(100)
+                end
+            end
+            -- With room below the board stays, and only growing flashes.
+            local layout = themed({ 632, 840 })
+            layout:moveTo(100, 100)
+            eq({ layout:showRow(row) }, { true, true }, row)
+            eq({ layout:showRow("main") }, { true, false }, row)
         end
-        -- With room below the board stays, and only growing flashes.
-        local layout = themed({ 632, 840 })
-        layout:moveTo(100, 100)
-        eq({ layout:showRow("more") }, { true, true })
-        eq({ layout:showRow("main") }, { true, false })
     end)
 
 test("Edit: the color and the pieces are marked upper, and only those, wherever they go",

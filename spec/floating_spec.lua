@@ -6,7 +6,7 @@ local eq, test = Helper.eq, Helper.test
 
 -- Pixels of a small screen, 300 by 400, round numbers to follow the sums.
 local PX = { row = 40, button = 40, border = 2, margin = 10, min_square = 20, gutter = 10,
-    notation = 20, spacing = 5, minimized = 44, grid_button = 48 }
+    notation = 20, spacing = 5, minimized = 44, grid_button = 48, tools = 24 }
 local W, H = 300, 400
 
 test("the biggest square leaves room for the margins, the border, the strips and the rows",
@@ -48,6 +48,15 @@ test("the rows of a grid are as high as its buttons, or as its columns are wide 
         eq(Floating.gridRow(25, PX, GRID, H), 44) -- 220 / 5
         eq(Floating.gridRow(25, PX, GRID, 335), 43) -- (335 - 24 - 220 - 5) / 2
         eq(Floating.gridRow(25, PX, GRID, 300), PX.row) -- never lower than a row
+        eq(Floating.gridRow(25, PX, GRID, 335, 9), 41) -- (335 - 24 - 220 - 9) / 2, under a strip
+        eq(Floating.gridRow(25, PX, { { "a", "b", "c" } }, H), 48)
+    end)
+
+test("the strip of the editor's pieces is as high as they would be wide with every button in one"
+    .. " row, from its size up to a row", function()
+        eq(Floating.toolsHeight(10, 25, PX), 24) -- 220 / 10 = 22
+        eq(Floating.toolsHeight(8, 32, PX), 34) -- 276 / 8
+        eq(Floating.toolsHeight(5, 32, PX), 40)
     end)
 
 test("the window grows with the height of its rows of buttons", function()

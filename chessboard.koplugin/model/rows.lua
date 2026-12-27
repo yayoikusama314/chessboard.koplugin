@@ -29,11 +29,10 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- shows the game as a QR code that opens it on lichess, "settings", which opens the settings
 -- screen (model/settings.lua), and "close". The spare button of a row is left out while they do
 -- not all fit at their usual width, as another row has it too. A row with upper buttons puts
--- them after the left ones when they all fit there at their usual width, and the window has no
--- strip of moves while it shows; else, from the left, in the place of the strip. The editor's has
+-- them from the left in a strip of their own, in the place of that of the moves. The editor's has
 -- the eye, move and minimize of the main row after back, to see the diagram of the book that is
 -- being copied. A row with above buttons is a grid of two rows, those above and the left ones under
--- them, together from the left on the same columns, and has no strip either.
+-- them, together from the left on the same columns, and has no strip.
 local FLOATING = {
     main = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, "more" },
         right = { "forward", "backward", "fork", "undo", "games" }, spare = "games" },
