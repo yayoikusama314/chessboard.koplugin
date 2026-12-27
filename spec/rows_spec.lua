@@ -64,12 +64,11 @@ test("the spare button of a row is one of it, and another row has it too", funct
     end
 end)
 
-test("the eye, move and minimize are in the editor's row floating too, where the main row has them,"
-    .. " and not split", function()
-        local main, edit = Rows.floating("main").left, Rows.floating("edit").left
-        for i, id in ipairs({ Rows.PEEK, Rows.MOVE, Rows.MINIMIZE }) do
-            eq({ main[i], edit[i] }, { id, id })
-        end
+test("the eye, move and minimize are in the editor's row floating too, after back, and not split",
+    function()
+        local main = Rows.floating("main").left
+        eq({ unpack(main, 1, 3) }, { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE })
+        eq(Rows.floating("edit").left, { Rows.BACK, unpack(main, 1, 3) })
         eq(#Rows.split("edit").ids, Rows.count("edit") - 3)
     end)
 

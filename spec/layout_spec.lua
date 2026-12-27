@@ -946,7 +946,7 @@ end)
 local EDIT_UPPER = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" }
 -- The buttons of the editor's row in one row under the board: the upper ones between those at the
 -- left and those at the right.
-local EDIT_ONE_ROW = { "peek", "move", "minimize", "back" }
+local EDIT_ONE_ROW = { "back", "peek", "move", "minimize" }
 for _, id in ipairs(EDIT_UPPER) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
 for _, id in ipairs({ "clear", "erase", "save" }) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
 
@@ -1150,13 +1150,13 @@ test("minimized, the turned screen keeps the button in its corner", function()
     eq(r.y + r.h, 632 - Layout.px(SIZES.margin, SCALE))
 end)
 
-test("Edit: the edit button, in the more row, shows the edit row, which starts as the main one",
+test("Edit: the edit button, in the more row, shows the edit row, which starts with back",
     function()
         local layout = new(632, 840)
         layout:showRow("more")
         eq(tap_button(layout, "edit"), { zone = "button", button = "edit", opens = "edit" })
         layout:showRow("edit")
-        eq({ unpack(ids_of(layout), 1, 4) }, { "peek", "move", "minimize", "back" })
+        eq({ unpack(ids_of(layout), 1, 4) }, { "back", "peek", "move", "minimize" })
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
     end)
 

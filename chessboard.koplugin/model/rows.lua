@@ -31,7 +31,7 @@ Rows.OPEN_DRAWER, Rows.CLOSE_DRAWER = "open_drawer", "close_drawer"
 -- not all fit at their usual width, as another row has it too. A row with upper buttons puts
 -- them after the left ones when they all fit there at their usual width, and the window has no
 -- strip of moves while it shows; else, from the left, in the place of the strip. The editor's has
--- the eye, move and minimize where the main row has them, to see the diagram of the book that is
+-- the eye, move and minimize of the main row after back, to see the diagram of the book that is
 -- being copied. A row with above buttons is a grid of two rows, those above and the left ones under
 -- them, together from the left on the same columns, and has no strip either.
 local FLOATING = {
@@ -40,7 +40,7 @@ local FLOATING = {
     more = { above = { "games", "edit", "reset", "qr", "settings", "close" },
         left = { Rows.BACK, "flip", "cut", "split", "size" }, right = {} },
     size = { left = { Rows.BACK, "smaller", "bigger" }, right = {} },
-    edit = { left = { Rows.PEEK, Rows.MOVE, Rows.MINIMIZE, Rows.BACK },
+    edit = { left = { Rows.BACK, Rows.PEEK, Rows.MOVE, Rows.MINIMIZE },
         right = { "save", "erase", "clear" },
         upper = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" } },
 }
