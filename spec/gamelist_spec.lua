@@ -134,6 +134,18 @@ test("a tap finds the buttons, a game and its three dots", function()
     eq(list:hit(center(rects.title)), nil)
 end)
 
+test("a card says on its right how many moves its game has and, always the last, its page",
+    function()
+        local page = { text = "Page %1", value = "65" }
+        eq(GameList.details({ count = 1 }, "65"), { { text = "%1 move", value = 1 }, page })
+        eq(GameList.details({ count = 16, name = "Capablanca - Marshall" }, "65"),
+            { { text = "%1 moves", value = 16 }, page })
+        eq(GameList.details({ count = 0 }, "65"), { page })
+        eq(GameList.details({ count = 2, current = true }, "65"),
+            { { text = "On the board" }, { text = "%1 moves", value = 2 }, page })
+        eq(GameList.details({ count = 0 }, nil), {})
+    end)
+
 -- Each text as wide as its letters, a figurine one, a gap one.
 local function width_of(part)
     return part.text and #part.text:gsub("…", ".") or 1

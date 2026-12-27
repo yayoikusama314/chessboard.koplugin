@@ -531,10 +531,12 @@ list:rects()               -- -> { title, orders = { [order] = rect }, chosen, c
                            --      back?, pages?, forward? }
 list:hit(x, y)             -- -> nil | { button = "close" | "new" | "back" | "forward" } | { order }
                            --    | { game, menu = whether on its three dots }
+GameList.details(game, page)   -- -> { { text = i18n key, value = its %1 }, ... }   (the right of its
+                           --    card; page: its label, always the last, nil when not known)
 GameList.MOST_MOVES        GameList.openingParts(opening, width_of, room)   -- -> <notation.parts>
 ```
 
-The screen with the games (the games button, `ui/games.lua`) takes the whole screen and is drawn like the window, light or dark: white cards on the ground of the buttons; next to the title, the two buttons that choose the order, the one chosen on a card and the other lighter; first one that starts a new game, then one for each game, with its name, how many moves it has, its first moves with figurines (or whose move it is in a position with none), and a black bar on the left of the one on the board. A tap shows a game; its three dots, or holding it, offer Rename and Delete, which asks. It opens and closes with `flashui`.
+The screen with the games (the games button, `ui/games.lua`) takes the whole screen and is drawn like the window, light or dark: white cards on the ground of the buttons; next to the title, the two buttons that choose the order, the one chosen on a card and the other lighter; first one that starts a new game, then one for each game, with its name, on the right how many moves it has and its page (always, so that a game renamed keeps it in sight), its first moves with figurines (or whose move it is in a position with none), and a black bar on the left of the one on the board. A tap shows a game; its three dots, or holding it, offer Rename and Delete, which asks. It opens and closes with `flashui`.
 
 **`model/state.lua`**
 

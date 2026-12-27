@@ -58,9 +58,15 @@ function GamesScreen:update()
     self:repaint()
 end
 
--- What a game with no name is called: the page of the book where it was started.
+-- The page of the book where a game was started, as the book writes it; nil when not known.
+function GamesScreen:pageLabel(game)
+    return game.place and self.label_of(game.place)
+end
+
+-- What a game with no name is called: its page.
 function GamesScreen:pageOf(game)
-    return game.place and I18n.template("Page %1", self.label_of(game.place)) or I18n.t("Game")
+    local page = self:pageLabel(game)
+    return page and I18n.template("Page %1", page) or I18n.t("Game")
 end
 
 function GamesScreen:nameOf(game)
@@ -247,13 +253,13 @@ function GamesScreen:paintOpening(bb, line, game)
         or "Position, Black to move"), Theme.GAMES.detail, Theme.GAMES.faint)
 end
 
--- How many moves a game has, or that it is the one on the board.
-local function detail_of(game)
-    local moves = I18n.template(game.count == 1 and "%1 move" or "%1 moves", game.count)
-    if game.current then
-        return game.count > 0 and I18n.t("On the board") .. " · " .. moves or I18n.t("On the board")
+-- The details of a game (see GameList.details) in one text.
+function GamesScreen:detailsOf(game)
+    local texts = {}
+    for i, detail in ipairs(GameList.details(game, self:pageLabel(game))) do
+        texts[i] = I18n.template(detail.text, detail.value)
     end
-    return game.count > 0 and moves or ""
+    return table.concat(texts, " · ")
 end
 
 function GamesScreen:paintCard(bb, card)
@@ -262,7 +268,7 @@ function GamesScreen:paintCard(bb, card)
     if game.current then
         Kit.fill(bb, card.mark, Theme.BUTTON.ink)
     end
-    local detail_w = Kit.textAt(bb, card.title, detail_of(game),
+    local detail_w = Kit.textAt(bb, card.title, self:detailsOf(game),
         { size = Theme.px(style.detail), color = style.faint, right = true })
     local title = { x = card.title.x, y = card.title.y, h = card.title.h,
         w = card.title.w - detail_w - Theme.px(style.gap) }

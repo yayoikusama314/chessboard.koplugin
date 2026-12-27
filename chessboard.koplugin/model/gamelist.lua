@@ -161,6 +161,24 @@ function GameList:hit(x, y)
     end
 end
 
+-- What the right of the card of a game says, from the left: { text = i18n key, value = its %1 }, ...
+-- The page where it was started (as the book writes it, nil when not known) is always the last, so
+-- that it shows for a game with a name too, at the same edge on every card.
+function GameList.details(game, page)
+    local details = {}
+    if game.current then
+        details[1] = { text = "On the board" }
+    end
+    if game.count > 0 then
+        details[#details + 1] = { text = game.count == 1 and "%1 move" or "%1 moves",
+            value = game.count }
+    end
+    if page then
+        details[#details + 1] = { text = "Page %1", value = page }
+    end
+    return details
+end
+
 -- The most moves a line can have room for: how many to ask Session:opening for.
 GameList.MOST_MOVES = 16
 
