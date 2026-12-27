@@ -946,11 +946,11 @@ end)
 
 -- The color and the six pieces of the edit row.
 local EDIT_UPPER = { "color", "king", "queen", "rook", "bishop", "knight", "pawn" }
--- The buttons of the editor's row in one row under the board: the upper ones after the others,
--- save at the right end.
-local EDIT_ONE_ROW = { "back", "clear", "erase" }
+-- The buttons of the editor's row in one row under the board: the upper ones between those at the
+-- left and those at the right.
+local EDIT_ONE_ROW = { "peek", "move", "minimize", "back" }
 for _, id in ipairs(EDIT_UPPER) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
-EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = "save"
+for _, id in ipairs({ "clear", "erase", "save" }) do EDIT_ONE_ROW[#EDIT_ONE_ROW + 1] = id end
 
 -- Minimized (issue #2) ------------------------------------------------------------------------
 
@@ -1152,18 +1152,17 @@ test("minimized, the turned screen keeps the button in its corner", function()
     eq(r.y + r.h, 632 - Layout.px(SIZES.margin, SCALE))
 end)
 
-test("Edit: the edit button, in the more row, shows the edit row: back, clear and the eraser",
+test("Edit: the edit button, in the more row, shows the edit row, which starts as the main one",
     function()
         local layout = new(632, 840)
         layout:showRow("more")
         eq(tap_button(layout, "edit"), { zone = "button", button = "edit", opens = "edit" })
         layout:showRow("edit")
-        local ids = ids_of(layout)
-        eq({ unpack(ids, 1, 3) }, { "back", "clear", "erase" })
+        eq({ unpack(ids_of(layout), 1, 4) }, { "peek", "move", "minimize", "back" })
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
     end)
 
-test("Edit: without a strip of moves, the color and the pieces go after the others", function()
+test("Edit: without a strip of moves, the color and the pieces go in the row below", function()
     local layout = new(632, 840)
     layout:showRow("edit")
     eq(ids_of(layout), EDIT_ONE_ROW)
@@ -1300,7 +1299,7 @@ test("Edit: the color and the pieces are marked upper, and only those, wherever 
 test("Edit, H16: the color and the six pieces take the place of the strip of moves", function()
     local layout = with_sizes(632, 840, NOTATION)
     layout:showRow("edit")
-    eq(#layout:buttons(), 11)
+    eq(#layout:buttons(), 14)
     local strip = layout:rects().notation
     eq(#buttons_in(layout, strip), #EDIT_UPPER)
     for i, id in ipairs(EDIT_UPPER) do
@@ -1310,6 +1309,26 @@ test("Edit, H16: the color and the six pieces take the place of the strip of mov
         eq(tap_button(layout, id), { zone = "button", button = id })
     end
 end)
+
+test("Edit: from the editor's row the window hides, moves and minimizes, and comes back with it",
+    function()
+        local layout = edit_row(0)
+        local before = layout:rects()
+        local x, y = center(layout:buttonRect("peek"))
+        layout:startDrag(x, y, false)
+        eq(layout:isHidden(), true)
+        layout:endDrag(x, y)
+        eq(layout:rects(), before)
+        x, y = center(layout:buttonRect("move"))
+        layout:startDrag(x, y, false)
+        eq(layout:endDrag(x - 20, y - 30), true)
+        local moved = layout:rects()
+        eq({ moved.window.x, moved.window.y }, { before.window.x - 20, before.window.y - 30 })
+        layout:minimize()
+        layout:restore()
+        eq(layout:shownRow(), "edit")
+        eq(layout:rects(), moved)
+    end)
 
 -- Kept rects -------------------------------------------------------------------------------------
 

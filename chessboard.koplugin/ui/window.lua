@@ -134,11 +134,9 @@ function Window:followFooter()
     reshape(self, false, self.layout.setFooter, footer_height(self.view))
 end
 
--- Takes the window down to the button in the corner, over the reader's status bar, dropping a
--- promotion waiting for its piece; the page shows again where it was, with no flash, as when it
--- closes.
+-- Takes the window down to the button in the corner, over the reader's status bar; the page shows
+-- again where it was, with no flash, as when it closes. An edit goes on when the window is back.
 local function minimize(self)
-    self.session:interrupt()
     self.layout:setFooter(footer_height(self.view))
     reshape(self, false, self.layout.minimize)
 end

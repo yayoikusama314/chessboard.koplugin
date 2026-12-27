@@ -50,7 +50,7 @@ end)
 test("a row counts its buttons, the upper ones included", function()
     eq(Rows.count("main"), 9)
     eq(Rows.count("size"), 3)
-    eq(Rows.count("edit"), 11)
+    eq(Rows.count("edit"), 14)
     eq(Rows.count("more"), 11)
 end)
 
@@ -63,6 +63,15 @@ test("the spare button of a row is one of it, and another row has it too", funct
         eq(Rows.floating(name).spare, nil, name)
     end
 end)
+
+test("the eye, move and minimize are in the editor's row floating too, where the main row has them,"
+    .. " and not split", function()
+        local main, edit = Rows.floating("main").left, Rows.floating("edit").left
+        for i, id in ipairs({ Rows.PEEK, Rows.MOVE, Rows.MINIMIZE }) do
+            eq({ main[i], edit[i] }, { id, id })
+        end
+        eq(#Rows.split("edit").ids, Rows.count("edit") - 3)
+    end)
 
 test("only the more row has two rows of buttons under the board", function()
     eq(Rows.lines("more"), 2)

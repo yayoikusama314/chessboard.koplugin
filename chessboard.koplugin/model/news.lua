@@ -14,6 +14,8 @@ local RELEASES = {
             "Open the book again and the board is as you left it.",
             "Dark mode is now in the settings.",
             "The buttons under the three dots are bigger, in a new order.",
+            "While you set up a position you can hide, move and minimize the board, to see the "
+                .. "diagram you are copying.",
             "Lines selected in the book play in more cases: a variation by itself, comments in "
                 .. "between, and more ways of writing the moves.",
             "Load a diagram on the board: in books whose diagrams link to lichess, tap the "

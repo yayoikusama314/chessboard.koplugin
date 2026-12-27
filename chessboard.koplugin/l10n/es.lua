@@ -59,6 +59,10 @@ return {
     ["Dark mode is now in the settings."] = "El modo oscuro ahora está en los ajustes.",
     ["The buttons under the three dots are bigger, in a new order."] =
         "Los botones de los tres puntos son más grandes y están en otro orden.",
+    ["While you set up a position you can hide, move and minimize the board, to see the "
+        .. "diagram you are copying."] =
+        "Mientras armas una posición puedes ocultar, mover y minimizar el tablero, para ver el "
+        .. "diagrama que estás copiando.",
     ["What's new in version %1"] = "Novedades de la versión %1",
     ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "
         .. "diagram and then \"Load on the board\"."] =

@@ -1,16 +1,24 @@
 -- The self-test scenario edit (see selftest/runner.lua).
+local Device = require("device")
 local Helpers = require("selftest/helpers")
 local I18n = require("i18n")
+local dump = require("dump")
 
+local Screen = Device.screen
 local answer_dialog = Helpers.answerDialog
+local center = Helpers.center
 local new_steps = Helpers.newSteps
+local offset = Helpers.offset
+local reading_position = Helpers.readingPosition
+local same_rect = Helpers.sameRect
 local square_view = Helpers.squareView
 local tap_buttons = Helpers.tapButtons
 local tap_squares = Helpers.tapSquares
 local top_widget = Helpers.topWidget
 
 -- Editing the start position: unchanged it keeps the line, then the flow the story describes,
--- saved, then an invalid position, which cannot be saved and is dropped with back, after asking.
+-- saved, with the window hidden, moved and minimized on the way, then an invalid position, which
+-- cannot be saved and is dropped with back, after asking.
 local function edit(t, plugin)
     local layout, session = plugin.layout, plugin.session
     local steps, step = new_steps(plugin)
@@ -51,6 +59,41 @@ local function edit(t, plugin)
             square_view(plugin, "e8").piece == "k" and session:view().tool_pieces.king == "K")
         tap_buttons(t, plugin, "color")
         t:shot("placed")
+        t.view = dump(session:view())
+        t.eye = center(layout:buttonRect("peek"))
+        t:touch(t.eye)
+    end)
+    step(function()
+        t:shot("hidden")
+        t:check("the eye hides the window from the editor too", layout:isHidden())
+        t:lift(t.eye, t.eye, "hold")
+        t.before = layout:rects().window
+        local from = center(layout:buttonRect("move"))
+        t:drag(from, offset(from, -40, -60), "pan_release")
+    end)
+    step(function()
+        t:shot("moved")
+        t.moved = layout:rects().window
+        t:check("the move button moves it", t.moved.x == t.before.x - 40
+            and t.moved.y == t.before.y - 60, dump(t.moved))
+        tap_buttons(t, plugin, "minimize")
+    end)
+    step(function()
+        t:shot("minimized")
+        t:check("minimize leaves the tile", layout:mode() == "minimized")
+        t.place = reading_position(plugin.ui)
+        t:tap(Screen:getWidth() * 0.9, Screen:getHeight() / 2)
+    end)
+    step(function()
+        t:check("and the page turns under it", reading_position(plugin.ui) ~= t.place, t.place)
+        t:tapRect(layout:rects().window)
+    end)
+    step(function()
+        t:shot("restored")
+        t:check("a tap on the tile brings back the editor, where it was",
+            layout:shownRow() == "edit" and same_rect(layout:rects().window, t.moved))
+        t:check("with the position set up so far", session:isEditing()
+            and dump(session:view()) == t.view)
         tap_buttons(t, plugin, "save")
         t:shot("saved")
         t:check("save shows the main row", layout:shownRow() == "main", layout:shownRow())
