@@ -7,7 +7,8 @@ local Sizes = {
     grid_button = 47, -- side of the buttons of every row but the main one, floating, a fifth bigger
                       -- than those of the main one (H05, H10)
     border = 2,     -- window frame
-    side = 4,       -- room between the frame and the buttons at both ends of a row, floating
+    side = 4,       -- room between the frame and the buttons, at both ends of a row and under the
+                    -- last one, floating
     margin = 11,    -- gap to the screen edge
     min_square = 29, -- leaves room in the buttons for the square of a held one (ui/kit.lua)
     size_step = 6,  -- how much the side of a square changes with each tap on smaller or bigger

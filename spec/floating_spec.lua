@@ -51,6 +51,14 @@ test("the room at both ends of a row is not for its buttons", function()
     eq(Floating.toolsHeight(7, 25, px), 28) -- 196 / 7
 end)
 
+test("the same room is left under the last row of buttons", function()
+    local px = setmetatable({ side = 12 }, { __index = PX })
+    eq({ Floating.size(25, px, 20) }, { 224, 296 }) -- 284 without it
+    eq({ Floating.size(25, px, 5, 2) }, { 224, 321 })
+    eq(Floating.maxSquare(2000, 1000, px), 107) -- 871 - 12 = 859 high
+    eq(Floating.gridRow(25, px, { { "a" }, { "b" } }, 351), 45) -- (351 - 24 - 220 - 5 - 12) / 2
+end)
+
 test("the rows of a grid are as high as its buttons, or as its columns are wide when they are"
     .. " narrower, while the window fits the screen", function()
         eq(Floating.gridRow(30, PX, GRID, 500), 48) -- its columns are 260 / 5 = 52 wide

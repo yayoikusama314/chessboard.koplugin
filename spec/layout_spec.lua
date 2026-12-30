@@ -186,8 +186,8 @@ test("H12: the main row leaves the games out, instead of narrowing its buttons f
         assert(shown > 0 and left_out > 0, "only one of the two was checked")
     end)
 
-test("the buttons keep apart from the frame at both ends of every floating row, and a tap there is"
-    .. " the button's next to it", function()
+test("the buttons keep apart from the frame at both ends of every floating row and under the last"
+    .. " one, and a tap there is the button's next to it", function()
         local layout = themed({ 632, 840 })
         eq(layout.px.side, 4)
         for _, row in ipairs({ "main", "more", "size", "edit" }) do
@@ -196,6 +196,7 @@ test("the buttons keep apart from the frame at both ends of every floating row, 
             local first, end_x = layout:buttons()[1], r.buttons.x + r.buttons.w
             eq(first.rect.x - r.buttons.x, 4, row)
             eq(layout:hit(r.window.x, first.rect.y).button, first.id)
+            eq(r.inner.y + r.inner.h - (r.buttons.y + r.buttons.h), 4, row)
             for _, button in ipairs(layout:buttons()) do
                 assert(button.rect.x + button.rect.w <= end_x - 4, button.id)
             end
@@ -203,6 +204,8 @@ test("the buttons keep apart from the frame at both ends of every floating row, 
         end
         local r, forward = layout:rects(), layout:buttonRect("forward")
         eq(forward.x + forward.w, r.buttons.x + r.buttons.w - 4)
+        local eye = layout:buttonRect("peek")
+        eq(layout:hit(eye.x, r.window.y + r.window.h - 1).button, "peek")
     end)
 
 -- 6. Square board, equal squares ----------------------------------------------------------------

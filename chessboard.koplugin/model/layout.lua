@@ -39,8 +39,9 @@ end
 
 -- A layout for a screen. scale: Layout.scaleFor the screen. sizes, in design pixels: row (height
 -- of the button row under the board), button (width of a button), border, side (the room left at
--- both ends of a row of buttons or chips while floating; 0 or nil for none), margin (to the screen
--- edge), min_square, size_step (how much the side of a square changes with each step of resize),
+-- both ends of a row of buttons or chips, and under the last row, while floating; 0 or nil for
+-- none), margin (to the screen edge), min_square, size_step (how much the side of a square changes
+-- with each step of resize),
 -- gutter (the strips around the board where the coordinates go; 0 or nil to put them on the
 -- squares), notation (height of the strip with the last moves, between the board and
 -- the buttons; 0 or nil for none), tools (that of the strip with the upper buttons of a row, in
@@ -939,7 +940,7 @@ end
 
 -- Which part of the window a point falls on, or nil when the window is closed or the point is
 -- outside it. The thin border counts as the part next to it, as the room at both ends of a row
--- does as the button or the chip there, and the gutters as the board,
+-- and under the last one does as the button or the chip there, and the gutters as the board,
 -- without a square; the strip of moves is its own zone, which does nothing. A disabled button is
 -- like the row between buttons; one that shows another row says which, in opens. A chip of a fork
 -- says the number of its continuation, in chip.
@@ -955,6 +956,7 @@ function Layout:hit(x, y, flipped)
     y = Rect.clamp(y, inner.y, inner.y + inner.h - 1)
     local side = self.split and 0 or self.px.side
     local across = Rect.clamp(x, inner.x + side, inner.x + inner.w - 1 - side)
+    y = math.min(y, inner.y + inner.h - 1 - side) -- the room under the last row
     for _, button in ipairs(self:buttons()) do
         if Rect.hasPoint(button.rect, across, y) and button.enabled then
             return { zone = "button", button = button.id, opens = Rows.openedBy(button.id) }

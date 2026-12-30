@@ -12,7 +12,7 @@ local FILES = 8
 -- The biggest square size that fits the screen with the controls, and never under the minimum.
 function Floating.maxSquare(screen_w, screen_h, px)
     local room_w = screen_w - 2 * (px.margin + px.border + px.gutter)
-    local controls = math.max(px.notation + px.row, px.spacing + 2 * px.row)
+    local controls = math.max(px.notation + px.row, px.spacing + 2 * px.row) + px.side
     local room_h = screen_h - 2 * (px.margin + px.border + px.gutter) - controls
     return math.max(px.min_square, math.floor(math.min(room_w, room_h) / FILES))
 end
@@ -71,6 +71,7 @@ end
 function Floating.gridRow(square, px, rows, screen_h, strip)
     local framed = Floating.framedSide(square, px)
     local room = screen_h - 2 * (px.margin + px.border) - framed - (strip or px.spacing)
+        - px.side
     return math.max(px.row,
         math.floor(math.min(px.grid_button, buttons_width(square, px) / columns_of(rows),
             room / #rows)))
@@ -82,11 +83,11 @@ local function buttons_height(px, lines, row_h)
 end
 
 -- The width and the height of the window for a side of a square, a strip that high and lines rows
--- of buttons row_h high (see buttons_height).
+-- of buttons row_h high (see buttons_height), px.side over the frame.
 function Floating.size(square, px, strip, lines, row_h)
     local framed = Floating.framedSide(square, px)
     return framed + 2 * px.border,
-        framed + strip + buttons_height(px, lines, row_h) + 2 * px.border
+        framed + strip + buttons_height(px, lines, row_h) + px.side + 2 * px.border
 end
 
 -- The top left corner of a window w by h in its default place: centred, at the bottom.
