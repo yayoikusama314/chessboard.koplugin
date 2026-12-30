@@ -22,6 +22,7 @@ local function paint_kit_row(Kit, Theme, x, y, size)
     local w, h, border = Theme.px(size.w), Theme.px(size.h), Theme.px(Theme.SIZES.border)
     Kit.fill(Screen.bb, { x = x - border, y = y - border, w = #KIT_ROW * w + 2 * border,
         h = h + 2 * border }, Theme.GRAY.frame)
+    Kit.fill(Screen.bb, { x = x, y = y, w = #KIT_ROW * w, h = h }, Theme.BUTTON.ground)
     local side = Kit.iconSide({ x = 0, y = 0, w = w, h = h })
     for i, id in ipairs(KIT_ROW) do
         local look = KIT_LOOKS[id] or {}

@@ -650,7 +650,12 @@ end
 
 -- The window held by its move button: a thick frame, so that it is seen to be what is dragged.
 local function paint_lift(bb, rects)
-    Kit.frame(bb, rects.window, Theme.px(Theme.SIZES.lift), Theme.GRAY.frame)
+    local lift, color = Theme.px(Theme.SIZES.lift), Theme.GRAY.frame
+    if rects.divider then
+        return Kit.frame(bb, rects.window, lift, color)
+    end
+    local border = Theme.px(Theme.SIZES.border)
+    Kit.thicken(bb, rects.window, Kit.windowRadius(border), border, lift, color)
 end
 
 -- What the session shows, with the theme set to its look, light or dark, before painting it.
@@ -701,7 +706,20 @@ local function paint_chips(bb, chips, view)
     end
 end
 
-local function paint_frame(bb, rects)
+-- The floating window: rounded corners, the page showing outside them, the strips of coordinates
+-- following the top ones.
+local function paint_floating_frame(bb, rects)
+    local gray = Theme.GRAY
+    local border = Theme.px(Theme.SIZES.border)
+    local radius = Kit.windowRadius(border)
+    Kit.tile(bb, rects.window, radius, border, gray.row, gray.frame)
+    if rects.board_frame then
+        Kit.roundedTop(bb, rects.board_frame, radius - border, gray.gutter)
+    end
+end
+
+-- The split screen reaches the edges of the screen: square corners.
+local function paint_split_frame(bb, rects)
     local gray = Theme.GRAY
     Kit.fill(bb, rects.window, gray.frame)
     -- The whole inside, so the gap between the board and the buttons too, when there is one.
@@ -721,9 +739,11 @@ function Window:paintTo(bb)
     if self.layout:mode() == "minimized" then
         return paint_minimized(bb, rects.window, self.layout:pressedButton())
     end
-    paint_frame(bb, rects)
     if rects.divider then
+        paint_split_frame(bb, rects)
         paint_divider(bb, rects, self.layout:isDividing())
+    else
+        paint_floating_frame(bb, rects)
     end
     local strip = rects.notation
     if strip and view.edit then

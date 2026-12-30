@@ -123,8 +123,10 @@ function Kit.button(bb, cell, look, paint_face)
     -- What is under the icon: the tray for a bare button, else the card on the ground of the row.
     local ground = look.bare and style.tray or style.ground
     local under = look.bare and ground or (look.down and style.down or style.face)
-    Kit.fill(bb, cell, ground)
-    if not look.bare then
+    if look.bare then
+        Kit.fill(bb, cell, ground)
+    else
+        -- Only the card: the corner of its cell may lie on the rounded corner of the window.
         local card = Kit.card(cell)
         rounded(bb, card, radius_of(card.w), under)
     end
@@ -159,11 +161,37 @@ function Kit.tile(bb, rect, radius, border, face, ink)
     rounded(bb, Rect.inset(rect, border), math.max(0, radius - border), face)
 end
 
--- A box filling rect in a gray, with the corners of the card of a chip (as high as a button of the
--- floating window): the ground of the text of the moves.
+-- The radius of the corners of the card of a chip, as high as a button of the floating window.
+local function card_radius()
+    return radius_of(Theme.px(Theme.SIZES.chip) - 2 * Theme.px(Theme.BUTTON.gap))
+end
+
+-- Thickens inwards, to width, the frame of a tile, border pixels thick and rounded by radius. Its
+-- outer edge stays as Kit.tile left it; not anti-aliased, as paintBorder leaves notches inside the
+-- corners of a thick frame when it is.
+function Kit.thicken(bb, rect, radius, border, width, color)
+    -- One pixel over the frame there is, so that no gray of its inner edge shows between the two.
+    local over = border - 1
+    local inner = Rect.inset(rect, over)
+    bb:paintBorder(inner.x, inner.y, inner.w, inner.h, width - over, color, radius - over)
+end
+
+-- A box filling rect in a gray, with the corners of the card of a chip: the ground of the text of
+-- the moves.
 function Kit.box(bb, rect, color)
-    local card = Theme.px(Theme.SIZES.chip) - 2 * Theme.px(Theme.BUTTON.gap)
-    rounded(bb, rect, radius_of(card), color)
+    rounded(bb, rect, card_radius(), color)
+end
+
+-- The radius of the corners of the floating window, border pixels thick: they follow those of the
+-- cards of the buttons next to them, the gap and the border further out.
+function Kit.windowRadius(border)
+    return card_radius() + Theme.px(Theme.BUTTON.gap) + border
+end
+
+-- A rect filled with color, only its top corners rounded by radius.
+function Kit.roundedTop(bb, rect, radius, color)
+    rounded(bb, rect, radius, color)
+    Kit.fill(bb, { x = rect.x, y = rect.y + radius, w = rect.w, h = rect.h - radius }, color)
 end
 
 return Kit
