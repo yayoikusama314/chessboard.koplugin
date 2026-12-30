@@ -65,6 +65,9 @@ return {
         .. "diagram you are copying."] =
         "Mientras armas una posición puedes ocultar, mover y minimizar el tablero, para ver el "
         .. "diagrama que estás copiando.",
+    ["The board over the page has rounded corners, and its buttons more room at the sides."] =
+        "El tablero sobre la página tiene las esquinas redondeadas, y sus botones más espacio a "
+        .. "los lados.",
     ["What's new in version %1"] = "Novedades de la versión %1",
     ["Load a diagram on the board: in books whose diagrams link to lichess, tap the "
         .. "diagram and then \"Load on the board\"."] =
