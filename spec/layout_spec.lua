@@ -55,7 +55,7 @@ local function is_int(n)
 end
 
 local center, contains, overlap = Rects.center, Rects.contains, Rects.overlap
-local ids_of = Rects.buttonIds
+local ids_of, between_sides = Rects.buttonIds, Rects.betweenSides
 
 local SCREENS = { { 632, 840 }, { 840, 632 }, { 1072, 1448 }, { 1448, 1072 }, { 300, 220 } }
 
@@ -149,7 +149,7 @@ end
 test("C2, E01 C6: eye, move, minimize and more from the left; games, undo, fork, backward and"
     .. " forward at the right", function()
         local layout = themed({ 632, 840 })
-        local row = layout:rects().buttons
+        local row = between_sides(layout, layout:rects().buttons)
         assert_buttons_fit(layout, SCALE)
         eq(ids_of(layout), MAIN_ROW)
         eq(layout:buttonRect("peek").x, row.x)
@@ -169,7 +169,8 @@ test("H12: the main row leaves the games out, instead of narrowing its buttons f
             local layout = themed(size)
             while layout:resize(-1) do end
             repeat
-                local fits = #MAIN_ROW * layout.px.button <= layout:rects().buttons.w
+                local fits = #MAIN_ROW * layout.px.button
+                    <= between_sides(layout, layout:rects().buttons).w
                 eq(ids_of(layout), fits and MAIN_ROW or without)
                 if fits then
                     shown = shown + 1
@@ -183,6 +184,25 @@ test("H12: the main row leaves the games out, instead of narrowing its buttons f
             until not layout:resize(1)
         end
         assert(shown > 0 and left_out > 0, "only one of the two was checked")
+    end)
+
+test("the buttons keep apart from the frame at both ends of every floating row, and a tap there is"
+    .. " the button's next to it", function()
+        local layout = themed({ 632, 840 })
+        eq(layout.px.side, 4)
+        for _, row in ipairs({ "main", "more", "size", "edit" }) do
+            layout:showRow(row)
+            local r = layout:rects()
+            local first, end_x = layout:buttons()[1], r.buttons.x + r.buttons.w
+            eq(first.rect.x - r.buttons.x, 4, row)
+            eq(layout:hit(r.window.x, first.rect.y).button, first.id)
+            for _, button in ipairs(layout:buttons()) do
+                assert(button.rect.x + button.rect.w <= end_x - 4, button.id)
+            end
+            layout:showRow("main")
+        end
+        local r, forward = layout:rects(), layout:buttonRect("forward")
+        eq(forward.x + forward.w, r.buttons.x + r.buttons.w - 4)
     end)
 
 -- 6. Square board, equal squares ----------------------------------------------------------------
@@ -791,12 +811,13 @@ test("H05: the buttons of the more row are a fifth bigger than those of the main
         on_every_board("more", function(layout, rects)
             local columns = #Rows.floating("more").above
             local h = layout:buttonRect("games").h
+            local room = between_sides(layout, rects.buttons)
             assert(h >= layout.px.button and h <= layout.px.grid_button
-                and h <= rects.buttons.w / columns, "height " .. h)
+                and h <= room.w / columns, "height " .. h)
             for i, button in ipairs(layout:buttons()) do
                 local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
-                eq(button.rect, { x = rects.buttons.x + column * h,
-                    y = rects.buttons.y + row * h, w = h, h = h }, button.id)
+                eq(button.rect, { x = room.x + column * h,
+                    y = room.y + row * h, w = h, h = h }, button.id)
             end
         end)
     end)
@@ -807,7 +828,8 @@ test("H05, H10: the buttons of the size row and of the editor's are as big as th
             on_every_board(row, function(layout, rects)
                 local px = layout.px
                 local under = buttons_in(layout, rects.buttons)
-                local fit = math.min(px.grid_button, math.floor(rects.buttons.w / #under))
+                local room = between_sides(layout, rects.buttons)
+                local fit = math.min(px.grid_button, math.floor(room.w / #under))
                 for _, button in ipairs(under) do
                     eq({ button.rect.w, button.rect.h }, { fit, math.max(px.row, fit) }, button.id)
                 end
@@ -837,7 +859,7 @@ test("H05 C1: the size button, in the more row, shows the size row: back, smalle
         eq(tap_button(layout, "size"), { zone = "button", button = "size", opens = "size" })
         layout:showRow("size")
         eq(ids_of(layout), { "back", "smaller", "bigger" })
-        eq(layout:buttonRect("back").x, layout:rects().buttons.x)
+        eq(layout:buttonRect("back").x, between_sides(layout, layout:rects().buttons).x)
         eq(tap_button(layout, "back"), { zone = "button", button = "back", opens = "main" })
         eq(tap_button(layout, "bigger"), { zone = "button", button = "bigger" })
         layout:showRow("main")

@@ -32,6 +32,11 @@ function Rect.inset(rect, by)
     return { x = rect.x + by, y = rect.y + by, w = rect.w - 2 * by, h = rect.h - 2 * by }
 end
 
+-- The rect as high as rect, by pixels from its left and right sides.
+function Rect.narrowed(rect, by)
+    return { x = rect.x + by, y = rect.y, w = rect.w - 2 * by, h = rect.h }
+end
+
 -- The part of rect from the height top down to bottom (both from the top of the screen).
 function Rect.band(rect, top, bottom)
     return { x = rect.x, y = top, w = rect.w, h = bottom - top }

@@ -38,7 +38,8 @@ end
 
 
 -- A layout for a screen. scale: Layout.scaleFor the screen. sizes, in design pixels: row (height
--- of the button row under the board), button (width of a button), border, margin (to the screen
+-- of the button row under the board), button (width of a button), border, side (the room left at
+-- both ends of a row of buttons or chips while floating; 0 or nil for none), margin (to the screen
 -- edge), min_square, size_step (how much the side of a square changes with each step of resize),
 -- gutter (the strips around the board where the coordinates go; 0 or nil to put them on the
 -- squares), notation (height of the strip with the last moves, between the board and
@@ -66,6 +67,7 @@ function Layout.new(args)
         button = px(sizes.button, scale),
         grid_button = px(sizes.grid_button or sizes.row, scale),
         border = px(sizes.border, scale),
+        side = optional_px(sizes.side, scale),
         margin = px(sizes.margin, scale),
         min_square = px(sizes.min_square, scale),
         size_step = px(sizes.size_step, scale),
@@ -755,11 +757,17 @@ local function add_placed(self, list, all_placed)
     end
 end
 
+-- The part of a row or a strip of the floating window where its buttons or its chips go.
+local function between_sides(self, rect)
+    return Rect.narrowed(rect, self.px.side)
+end
+
 -- Adds to list the buttons side by side in rect, at the width of those of the row shown, square
 -- but in the main one, or narrower (see Floating.placeButtons).
 local function add_buttons(self, list, rect, left, right)
     local width = self.row == Rows.MAIN and self.px.button or self:rects().buttons.h
-    add_placed(self, list, Floating.placeButtons(rect, left, right, width))
+    add_placed(self, list,
+        Floating.placeButtons(between_sides(self, rect), left, right, width))
 end
 
 -- The buttons at the right of a floating row, from the edge: without its spare one while the row
@@ -816,7 +824,8 @@ function Layout:buttons()
     end
     local rects, list, row = self:rects(), {}, Rows.floating(self.row)
     if row.above then
-        add_placed(self, list, Floating.placeGrid(rects.buttons, { row.above, row.left }))
+        add_placed(self, list, Floating.placeGrid(between_sides(self, rects.buttons),
+            { row.above, row.left }))
         return list
     end
     add_buttons(self, list, rects.buttons, row.left, right_buttons(self, row))
@@ -850,10 +859,11 @@ function Layout:chips()
     if self.split then
         return self:splitRects().chips or {}
     end
-    local block = self:rects().chips
-    if not block then
+    local strip = self:rects().chips
+    if not strip then
         return {}
     end
+    local block = between_sides(self, strip)
     local fork = self.fork
     return Chips.place(Chips.fit(fork.needs, block.w, 1, fork.current), block)
 end
@@ -928,7 +938,8 @@ local function square_at(board, square, x, y, flipped)
 end
 
 -- Which part of the window a point falls on, or nil when the window is closed or the point is
--- outside it. The thin border counts as the part next to it, and the gutters as the board,
+-- outside it. The thin border counts as the part next to it, as the room at both ends of a row
+-- does as the button or the chip there, and the gutters as the board,
 -- without a square; the strip of moves is its own zone, which does nothing. A disabled button is
 -- like the row between buttons; one that shows another row says which, in opens. A chip of a fork
 -- says the number of its continuation, in chip.
@@ -942,13 +953,15 @@ function Layout:hit(x, y, flipped)
     local board, inner = r.board, r.inner
     x = Rect.clamp(x, inner.x, inner.x + inner.w - 1)
     y = Rect.clamp(y, inner.y, inner.y + inner.h - 1)
+    local side = self.split and 0 or self.px.side
+    local across = Rect.clamp(x, inner.x + side, inner.x + inner.w - 1 - side)
     for _, button in ipairs(self:buttons()) do
-        if Rect.hasPoint(button.rect, x, y) and button.enabled then
+        if Rect.hasPoint(button.rect, across, y) and button.enabled then
             return { zone = "button", button = button.id, opens = Rows.openedBy(button.id) }
         end
     end
     for _, chip in ipairs(self:chips()) do
-        if Rect.hasPoint(chip.rect, x, y) then
+        if Rect.hasPoint(chip.rect, across, y) then
             return { zone = "chip", chip = chip.index }
         end
     end

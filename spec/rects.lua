@@ -32,6 +32,13 @@ function Rects.center(rect)
     return rect.x + math.floor(rect.w / 2), rect.y + math.floor(rect.h / 2)
 end
 
+-- The part of a row or a strip of the floating window its buttons or its chips share: all but the
+-- room at both ends.
+function Rects.betweenSides(layout, rect)
+    local side = layout.px.side
+    return { x = rect.x + side, y = rect.y, w = rect.w - 2 * side, h = rect.h }
+end
+
 function Rects.contains(outer, inner)
     return inner.x >= outer.x and inner.y >= outer.y and inner.x + inner.w <= outer.x + outer.w
         and inner.y + inner.h <= outer.y + outer.h

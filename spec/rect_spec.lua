@@ -33,6 +33,10 @@ test("the union of two rects covers both", function()
     eq(Rect.union(RECT, RECT), RECT)
 end)
 
+test("a narrowed rect loses as much on its left and its right, and keeps its height", function()
+    eq(Rect.narrowed(RECT, 2), { x = 12, y = 20, w = 26, h = 40 })
+end)
+
 test("an inset rect is smaller by as much on every side", function()
     eq(Rect.inset(RECT, 2), { x = 12, y = 22, w = 26, h = 36 })
 end)

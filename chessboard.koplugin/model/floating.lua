@@ -33,9 +33,14 @@ function Floating.framedSide(square, px)
     return FILES * square + 2 * px.gutter
 end
 
+-- The width the buttons of a row have under the board: px.side less at both ends.
+local function buttons_width(square, px)
+    return Floating.framedSide(square, px) - 2 * px.side
+end
+
 -- Whether count buttons fit side by side under the board at their usual width.
 function Floating.fitsOneRow(count, square, px)
-    return count * px.button <= Floating.framedSide(square, px)
+    return count * px.button <= buttons_width(square, px)
 end
 
 -- The height of the strip of moves, or, with none (the row shown leaves it out), of the gap that
@@ -48,7 +53,7 @@ end
 -- px.tools, or more on a big board, as wide as each would be with all of them side by side, up to
 -- a row.
 function Floating.toolsHeight(count, square, px)
-    return Rect.clamp(math.floor(Floating.framedSide(square, px) / count), px.tools, px.row)
+    return Rect.clamp(math.floor(buttons_width(square, px) / count), px.tools, px.row)
 end
 
 -- How many columns a grid of buttons has: rows, a list of lists of ids, on as many as the longest.
@@ -67,7 +72,8 @@ function Floating.gridRow(square, px, rows, screen_h, strip)
     local framed = Floating.framedSide(square, px)
     local room = screen_h - 2 * (px.margin + px.border) - framed - (strip or px.spacing)
     return math.max(px.row,
-        math.floor(math.min(px.grid_button, framed / columns_of(rows), room / #rows)))
+        math.floor(math.min(px.grid_button, buttons_width(square, px) / columns_of(rows),
+            room / #rows)))
 end
 
 -- The height of lines rows of buttons (one when nil), each row_h high (px.row when nil).

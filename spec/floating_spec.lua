@@ -5,7 +5,7 @@ local Helper = require("helper")
 local eq, test = Helper.eq, Helper.test
 
 -- Pixels of a small screen, 300 by 400, round numbers to follow the sums.
-local PX = { row = 40, button = 40, border = 2, margin = 10, min_square = 20, gutter = 10,
+local PX = { row = 40, button = 40, border = 2, side = 0, margin = 10, min_square = 20, gutter = 10,
     notation = 20, spacing = 5, minimized = 44, grid_button = 48, tools = 24 }
 local W, H = 300, 400
 
@@ -41,6 +41,15 @@ end)
 
 -- Two rows of buttons, the longest of five.
 local GRID = { { "a", "b", "c", "d", "e" }, { "f", "g" } }
+
+test("the room at both ends of a row is not for its buttons", function()
+    local px = setmetatable({ side = 12 }, { __index = PX }) -- 220 - 24 = 196 for the buttons
+    eq(Floating.fitsOneRow(4, 25, px), true)
+    eq(Floating.fitsOneRow(5, 25, px), false) -- 200
+    eq(Floating.gridRow(25, px, { { "a", "b", "c", "d" }, { "e" } }, H), 48)
+    eq(Floating.gridRow(24, px, { { "a", "b", "c", "d" }, { "e" } }, H), 47) -- 188 / 4
+    eq(Floating.toolsHeight(7, 25, px), 28) -- 196 / 7
+end)
 
 test("the rows of a grid are as high as its buttons, or as its columns are wide when they are"
     .. " narrower, while the window fits the screen", function()

@@ -86,8 +86,10 @@ test("floating, the chips take the place of the strip, in one row of chips as wi
     eq(r.chips, strip)
     local chips = layout:chips()
     eq(indexes(layout), { 1, 2, 3 })
-    eq(chips[1].rect.x, strip.x)
-    eq(chips[3].rect.x + chips[3].rect.w, strip.x + strip.w)
+    local room = Rects.betweenSides(layout, strip)
+    eq(chips[1].rect.x, room.x)
+    eq(chips[3].rect.x + chips[3].rect.w, room.x + room.w)
+    eq(layout:hit(strip.x, strip.y), { zone = "chip", chip = 1 })
     for _, chip in ipairs(chips) do
         eq({ chip.rect.y, chip.rect.h }, { strip.y, strip.h })
         assert(math.abs(chip.rect.w - chips[1].rect.w) <= 1, "chips not as wide")
