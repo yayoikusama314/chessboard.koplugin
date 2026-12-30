@@ -7,12 +7,6 @@ News.__index = News
 -- news of the next release are added here as its features are done.
 local RELEASES = {
     {
-        version = "0.22.1",
-        items = {
-            "The board over the page has rounded corners, and its buttons more room at the sides.",
-        },
-    },
-    {
         version = "0.22.0",
         items = {
             "Every game you play and every position you set up is now saved with the book: the new "
